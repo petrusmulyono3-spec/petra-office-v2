@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petra AI Virtual Office</title>
+<style>
+:root{
+  --bg:#0c111b;--panel:#141b29;--panel2:#1a2335;--line:#263049;--text:#e9edf5;--mute:#8a94ab;
+  --blue:#4f8cff;--green:#33c48d;--amber:#f0b33f;--red:#ff6b6b;--violet:#9b7bff;--r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:inherit}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr) 300px;height:100vh}
+
+/* ---- sidebar kiri ---- */
+.nav{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--violet));display:grid;place-items:center;font-weight:800;flex:none}
+.brand b{display:block;font-size:15px}
+.brand span{color:var(--mute);font-size:12px}
+.ws{margin:0 4px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.ws b{font-size:13px;display:block}.ws span{font-size:12px;color:var(--mute)}
+.grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:12px 10px 6px}
+.nav a.item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-decoration:none;color:#c6cddc;font-size:14px}
+.nav a.item:hover{background:var(--panel2)}
+.nav a.item.on{background:rgba(79,140,255,.14);color:#fff}
+.nav a.item i{font-style:normal;width:18px;text-align:center;opacity:.85}
+.nav a.item .n{margin-left:auto;background:var(--blue);color:#fff;font-size:11px;border-radius:99px;padding:0 7px}
+.nav .sp{flex:1;min-height:12px}
+.dl{margin:8px 4px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
+.dl b{font-size:13px;display:block}.dl span{font-size:12px;color:var(--mute);display:block;margin-bottom:8px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600;text-decoration:none;display:inline-block;text-align:center}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.acct{display:flex;gap:10px;align-items:center;margin:8px 4px 0;padding:10px;border-radius:12px;background:var(--panel2)}
+.acct .av{width:34px;height:34px;border-radius:50%;background:#2d3a57;display:grid;place-items:center;font-weight:700}
+.acct b{font-size:13px;display:block}.acct span{font-size:12px;color:var(--mute)}
+.acct a{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:none}
+
+/* ---- tengah ---- */
+.center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:18px}
+.top .clock{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.scroll{flex:1;min-height:0;overflow:auto;padding:18px 22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer}
+.stat .k{color:var(--mute);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.stat .v{font-size:28px;font-weight:700;margin-top:2px}
+.stat.warn .v{color:var(--amber)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.box>.hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.box>.hd h2{font-size:14px;margin:0}
+.box>.hd .r{margin-left:auto;display:flex;gap:6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.empty{color:var(--mute);text-align:center;padding:22px 10px;font-size:13.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.st-aktif .dot,.st-bekerja .dot{background:var(--green);animation:pulse 1.6s infinite}
+.st-siaga .dot{background:var(--blue)}.st-menunggu .dot{background:var(--mute)}
+.st-macet .dot,.st-error .dot{background:var(--red)}.st-selesai .dot{background:var(--violet)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(51,196,141,.6)}70%{box-shadow:0 0 0 7px rgba(51,196,141,0)}100%{box-shadow:0 0 0 0 rgba(51,196,141,0)}}
+
+/* ---- denah kantor ---- */
+.plan{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--line);
+  background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(255,255,255,.025) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,rgba(255,255,255,.025) 31px 32px),#0f1624}
+.plan.big .room{min-height:170px}
+.room{position:relative;border-radius:var(--r);padding:12px 14px;border:1px solid var(--line);background:var(--panel);min-height:150px;cursor:pointer;overflow:hidden;transition:border-color .15s}
+.room:hover{border-color:#3b4869}
+.room::before{content:"";position:absolute;inset:0;opacity:.12;background:var(--c)}
+.room>*{position:relative}
+.room .t{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.room .no{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em}
+.room h3{margin:0;font-size:14.5px}
+.room .note{color:#c4cbdb;font-size:13px;margin-top:6px}
+.room .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;color:var(--mute);font-size:12px}
+.crew{display:flex;gap:4px;align-items:flex-end}
+.wkr{width:62px;height:58px;overflow:visible}
+.wkr .scr{fill:#1c2740;transition:fill .3s}
+.room.working .wkr .scr{fill:var(--c);opacity:.75;animation:flick 2.4s infinite}
+.room.working .wkr .armL{animation:typeL .35s ease-in-out infinite alternate;transform-origin:22px 34px}
+.room.working .wkr .armR{animation:typeR .35s ease-in-out infinite alternate;transform-origin:32px 34px}
+.room.working .wkr .head{animation:nod 2.2s ease-in-out infinite;transform-origin:26px 26px}
+.room.working .wkr:nth-child(2) *{animation-delay:.18s}
+.room.working .wkr:nth-child(3) *{animation-delay:.4s}
+.room:not(.working) .wkr .body{transform:rotate(-6deg);transform-origin:26px 46px}
+.wkr .zz{display:none;font:700 9px system-ui;fill:#9aa6c2}
+.room:not(.working) .wkr .zz{display:block;animation:zz 3s ease-in-out infinite}
+.room:not(.working) .wkr:nth-child(2) .zz{animation-delay:1s}
+.room.working .wkr .dots{display:block}
+.wkr .dots{display:none}
+.wkr .dots circle{animation:dot 1.2s infinite}
+.wkr .dots circle:nth-child(2){animation-delay:.2s}.wkr .dots circle:nth-child(3){animation-delay:.4s}
+@keyframes typeL{to{transform:rotate(-9deg)}}
+@keyframes typeR{to{transform:rotate(9deg)}}
+@keyframes nod{50%{transform:rotate(3deg)}}
+@keyframes flick{50%{opacity:.5}}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(4px,-6px)}}
+@keyframes dot{0%,100%{opacity:.25}50%{opacity:1}}
+.room.miky{grid-column:1/-1;--c:var(--violet)}
+.room.miky .row{display:flex;gap:12px;align-items:center}
+.room.miky .av{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--blue));display:grid;place-items:center;font-size:22px;font-weight:800;flex:none}
+.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:7px 11px;font-size:13px;margin-top:5px}
+.room.miky .crew{position:absolute;right:14px;bottom:10px}
+.room.miky .row{padding-right:80px}
+.walker{position:absolute;width:26px;height:40px;z-index:3;pointer-events:none;top:20%;left:50%;animation:walk 16s ease-in-out infinite;display:none;filter:drop-shadow(0 0 6px rgba(155,123,255,.7))}
+.walker .lg1{animation:leg .45s ease-in-out infinite alternate;transform-origin:13px 26px}
+.walker .lg2{animation:leg .45s ease-in-out infinite alternate-reverse;transform-origin:13px 26px}
+.walker .tag{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;background:var(--violet);color:#fff;padding:0 6px;border-radius:6px;white-space:nowrap}
+@keyframes leg{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.plan.busy .walker{display:block}
+@keyframes walk{0%,8%{top:24%;left:44%}22%,32%{top:47%;left:30%}46%,56%{top:47%;left:80%}70%,80%{top:79%;left:30%}90%{top:79%;left:80%}100%{top:24%;left:44%}}
+.paused *,.paused *::before{animation-play-state:paused!important}
+.plan:fullscreen{padding:28px;background-color:#0f1624;align-content:center}
+.plan:fullscreen .room{min-height:200px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+
+/* ---- denah kantor (stage) ---- */
+.stage{position:relative;width:100%;aspect-ratio:1000/620;border-radius:14px;overflow:hidden;border:1px solid var(--line);user-select:none;
+  background:repeating-linear-gradient(45deg,#232a38 0 14px,#262e3d 14px 28px)}
+.stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
+.rm{position:absolute;border:3px solid #48536d;border-radius:6px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.rm.wood{background:repeating-linear-gradient(0deg,#6b4a32 0 9px,#62432d 9px 10px),#6b4a32}
+.rm.wood2{background:repeating-linear-gradient(0deg,#5a4636 0 9px,#523f31 9px 10px)}
+.rm.carpet{background:radial-gradient(circle at 50% 50%,#2f6f6a,#245955)}
+.rm.rest{background:radial-gradient(circle at 50% 50%,#4a3f6b,#3b3257)}
+.rm.boss{background:repeating-linear-gradient(90deg,#3a4e6b 0 12px,#36485f 12px 24px)}
+.rm .lbl{position:absolute;left:6px;bottom:5px;font-size:10.5px;font-weight:700;background:rgba(10,14,22,.72);color:#e9edf5;padding:2px 7px;border-radius:5px;white-space:nowrap;z-index:6}
+.rm .lbl.c{left:50%;transform:translateX(-50%)}
+.win{position:absolute;top:-3px;height:5px;background:#9fd3ff;opacity:.55;border-radius:2px}
+.dk{position:absolute;width:6.6%;height:5.2%;transform:translate(-50%,-50%);background:#9a7652;border:2px solid #4a3826;border-radius:4px;z-index:4}
+.dk::before{content:"";position:absolute;left:50%;top:-9px;width:46%;height:11px;transform:translateX(-50%);background:#0b1220;border:2px solid #2a3550;border-radius:2px}
+.dk.on::before{background:var(--c,#4f8cff);box-shadow:0 0 12px var(--c,#4f8cff);animation:scr 2.4s infinite}
+.dk::after{content:"";position:absolute;left:50%;bottom:-7px;width:40%;height:6px;transform:translateX(-50%);background:#2b3550;border-radius:3px}
+@keyframes scr{50%{opacity:.7}}
+.deco{position:absolute;z-index:2;border-radius:6px}
+.sofa{background:#3e8f86;border:2px solid #1f4d48}
+.tbl{background:#8a6a4a;border:2px solid #4a3826;border-radius:50%}
+.bed{background:#d9d4ea;border:2px solid #6b5f91}
+.bed::before{content:"";position:absolute;left:8%;top:12%;width:30%;height:30%;background:#fff;border-radius:3px}
+.plant{background:radial-gradient(circle,#3fbf6a 0 55%,#2a8a4a 56%);border-radius:50%}
+.shelf{background:#5c4630;border:2px solid #3a2b1d}
+.ag{position:absolute;width:26px;height:34px;transform:translate(-50%,-100%);z-index:5;transition-property:left,top;transition-timing-function:linear;will-change:left,top}
+.ag.sit{z-index:3}
+.ag svg{width:26px;height:34px;display:block;overflow:visible}
+.ag .nm{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:1px;font:700 8.5px/1 system-ui;letter-spacing:.03em;background:var(--tc,#2a3550);color:#fff;padding:2px 4px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ag .lg1,.ag .lg2{transform-origin:13px 23px}
+.ag.walk .lg1{animation:leg .38s ease-in-out infinite alternate}
+.ag.walk .lg2{animation:leg .38s ease-in-out infinite alternate-reverse}
+.ag.walk svg{animation:step .38s ease-in-out infinite alternate}
+.ag.sit .ar1,.ag.sit .ar2{transform-origin:13px 15px}
+.ag.sit .ar1{animation:type .3s ease-in-out infinite alternate}
+.ag.sit .ar2{animation:type .3s ease-in-out infinite alternate-reverse}
+.ag .bub{display:none;position:absolute;left:100%;top:2px;font:700 9px system-ui;color:#fff;background:#2a3550;border-radius:6px;padding:0 4px}
+.ag.sit .bub{display:block;animation:dots 1.4s infinite}
+@keyframes leg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes step{to{transform:translateY(-2px)}}
+@keyframes type{to{transform:translateY(-2px)}}
+@keyframes dots{0%,100%{opacity:.35}50%{opacity:1}}
+.stage.paused *,.stage.paused *::before{animation-play-state:paused!important}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin-top:10px;align-items:center}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+/* status tim */
+.tm-grp{font-size:11.5px;color:var(--mute);font-weight:700;padding:10px 6px 4px}
+.tm-empty{font-size:12px;color:var(--mute);padding:0 6px 6px}
+.badge2{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#24304a;color:#9aa6c2;white-space:nowrap}
+.badge2.on{background:rgba(51,196,141,.16);color:var(--green)}
+
+/* ---- kartu & daftar ---- */
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:9px}
+.card .h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card b{font-size:14px}
+.card .d{color:var(--mute);font-size:12px;margin-top:2px}
+.card .body{font-size:13px;color:#c9d0de;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+.card details summary{cursor:pointer;color:var(--blue);font-size:12px;margin-top:6px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#24304a;color:#b9c3d8;white-space:nowrap}
+.tag.red{background:rgba(255,107,107,.15);color:var(--red)}
+.tag.ok{background:rgba(51,196,141,.15);color:var(--green)}
+.tag.amb{background:rgba(240,179,63,.15);color:var(--amber)}
+.x{background:none;border:0;color:var(--mute);font-size:12px;padding:0}
+.x:hover{color:var(--red)}
+.act{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.act:last-child{border-bottom:0}
+.act .w{font-weight:600;white-space:nowrap}
+.act .tm{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.brief{font-size:14px;white-space:pre-wrap;color:#d6dbe7}
+form.task{display:grid;gap:8px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{resize:vertical;min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.code{display:flex;gap:8px;align-items:center;background:#0a0f18;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font:13px ui-monospace,Consolas,monospace;overflow:auto}
+.code code{flex:1;white-space:pre}
+.code button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:12px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+.prose p,.prose li{color:#c9d0de}
+.view{display:none}.view.on{display:block}
+
+/* ---- composer bawah ---- */
+.composer{border-top:1px solid var(--line);padding:10px 22px 12px;background:var(--panel)}
+.composer .wrap{display:flex;align-items:flex-end;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:22px;padding:7px 7px 7px 16px}
+.composer textarea{border:0;background:none;padding:8px 0;min-height:24px;max-height:150px;resize:none}
+.composer textarea:focus{outline:none}
+.round{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;background:#2a3550}
+.round svg{width:19px;height:19px}
+.round.send{background:var(--blue);color:#fff}
+.round.rec{background:var(--red);color:#fff;animation:rec 1.2s infinite}
+@keyframes rec{50%{box-shadow:0 0 0 7px rgba(255,107,107,.2)}}
+.hint{color:var(--mute);font-size:12px;padding:5px 0 0 16px;min-height:16px}
+
+/* ---- panel kanan ---- */
+.right{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.right .sec{padding:14px 14px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center}
+.right .sec span{margin-left:auto;text-transform:none;letter-spacing:0}
+.workers{padding:0 10px 8px}
+.wk{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:10px}
+.wk:hover{background:var(--panel2)}
+.wk .av{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:var(--c,#2d3a57)}
+.wk .i{min-width:0;flex:1}
+.wk b{font-size:13.5px;display:block}
+.wk .s{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat{flex:1;min-height:0;overflow:auto;padding:4px 12px 12px;border-top:1px solid var(--line)}
+.msg{display:flex;margin-top:9px}
+.msg .b{max-width:88%;padding:8px 11px;border-radius:13px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+.msg.owner{justify-content:flex-end}
+.msg.owner .b{background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.miky .b{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .tm{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2a3550;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.menu-btn{display:none;background:none;border:0;font-size:20px;padding:0 4px}
+
+@media (max-width:1180px){.app{grid-template-columns:220px minmax(0,1fr)}.right{display:none}.app.showright .right{display:flex;position:fixed;right:0;top:0;bottom:0;width:300px;z-index:5}}
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto;min-height:100vh}
+  .nav{display:none;position:fixed;inset:0 30% 0 0;z-index:6}
+  .app.shownav .nav{display:flex}
+  .menu-btn{display:block}
+  .cols,.stats{grid-template-columns:1fr}
+  .center{height:100vh}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ============ KIRI ============ -->
+  <nav class="nav">
+    <div class="brand"><div class="logo">P</div><div><b>Petra AI</b><span>Virtual Office</span></div></div>
+    <div class="ws"><b>Petra AI Workspace</b><span>🔒 Ruang kerja private</span></div>
+    <div class="grp">Ruang kerja</div>
+    <a class="item" href="#ringkasan"><i>◧</i>Ringkasan</a>
+    <a class="item" href="#kantor"><i>▦</i>Kantor</a>
+    <a class="item" href="#tugas"><i>☑</i>Tugas<span class="n" id="navInbox" hidden></span></a>
+    <a class="item" href="#hasil"><i>✓</i>Hasil</a>
+    <a class="item" href="#log"><i>≡</i>Log aktivitas</a>
+    <a class="item" href="#laporan"><i>▤</i>Laporan bisnis<span class="n" id="navReview" hidden></span></a>
+    <div class="grp">Operasional</div>
+    <a class="item" href="#hermes"><i>⚙</i>Operasional Hermes</a>
+    <a class="item" href="#dokumentasi"><i>⌘</i>Dokumentasi &amp; uji</a>
+    <a class="item" href="#peran"><i>⚑</i>Peran &amp; izin</a>
+    <div class="sp"></div>
+    <div class="grp">Pintasan Windows</div>
+    <div class="dl"><b>Buka di desktop</b><span>Pintasan ke kantor ini untuk desktop Windows</span>
+      <a class="btn sm" href="/download/shortcut">⬇ Download pintasan</a></div>
+    <div class="acct"><div class="av">P</div><div><b>Petrus</b><span>Pemilik</span></div><a href="/logout">Keluar</a></div>
+  </nav>
+
+  <!-- ============ TENGAH ============ -->
+  <section class="center">
+    <div class="top">
+      <button class="menu-btn" onclick="app.classList.toggle('shownav')">☰</button>
+      <h1 id="title">Ringkasan</h1>
+      <span class="clock" id="clock"></span>
+      <button class="btn sm" id="talkBtn" title="Bicara dengan Miky">🎤 Bicara dengan Miky</button>
+      <button class="btn ghost sm" id="rightBtn" onclick="app.classList.toggle('showright')" style="display:none">Pekerja</button>
+    </div>
+    <div class="scroll" id="scroll">
+      <div class="stats">
+        <div class="stat" onclick="go('kantor')"><div class="k"><span class="dot" style="background:var(--green)"></span>Sedang berjalan</div><div class="v" id="sRun">0</div></div>
+        <div class="stat" onclick="go('hasil')"><div class="k"><span class="dot" style="background:var(--violet)"></span>Tugas selesai</div><div class="v" id="sDone">0</div></div>
+        <div class="stat warn" onclick="go('laporan')"><div class="k"><span class="dot" style="background:var(--amber)"></span>Perlu ditinjau</div><div class="v" id="sReview">0</div></div>
+        <div class="stat" onclick="go('hasil')"><div class="k"><span class="dot" style="background:var(--blue)"></span>Progres keseluruhan</div><div class="v" id="sProg">0%</div></div>
+      </div>
+
+      <!-- Ringkasan -->
+      <div class="view" id="v-ringkasan">
+        <div class="box"><div class="hd"><h2>Kantor</h2><div class="r">
+          <button class="btn ghost sm pauseBtn">⏸ Jeda animasi</button>
+          <button class="btn ghost sm" onclick="fullscreen()">⛶ Layar penuh</button></div></div>
+          <div class="holder" id="holder1"></div></div>
+        <div class="box"><div class="hd"><h2>☀ Briefing</h2><span class="d" id="briefAt" style="color:var(--mute);font-size:12px"></span></div>
+          <div class="brief" id="brief"></div></div>
+        <div class="cols">
+          <div class="box"><div class="hd"><h2>Tugas baru</h2><div class="r"><button class="btn ghost sm" onclick="go('tugas')">+ Tugas</button></div></div><div id="newTasks"></div></div>
+          <div class="box"><div class="hd"><h2>Aktivitas baru</h2><div class="r"><button class="btn ghost sm" onclick="go('log')">Semua</button></div></div><div id="newAct"></div></div>
+        </div>
+      </div>
+
+      <!-- Kantor -->
+      <div class="view" id="v-kantor">
+        <div class="box"><div class="hd"><h2>Denah kantor</h2><div class="r">
+          <button class="btn ghost sm pauseBtn">⏸ Jeda animasi</button>
+          <button class="btn ghost sm" onclick="fullscreen()">⛶ Layar penuh</button></div></div>
+          <div class="holder" id="holder2"></div>
+          <div class="legend2"><span><i style="background:var(--green)"></i>Bekerja: duduk di meja, layar menyala</span><span><i style="background:var(--mute)"></i>Idle: jalan-jalan / istirahat</span><span>Klik ruang divisi untuk memberi tugas</span></div>
+        </div>
+      </div>
+
+      <!-- Tugas -->
+      <div class="view" id="v-tugas">
+        <div class="box"><div class="hd"><h2>Beri tugas ke Miky</h2></div>
+          <form class="task" id="taskForm">
+            <input id="tTitle" placeholder="Judul tugas, mis. Buat 3 template menu kopi" maxlength="200" required>
+            <div class="two"><select id="tDiv"></select>
+              <select id="tPrio"><option value="normal">Prioritas normal</option><option value="tinggi">Prioritas tinggi</option><option value="rendah">Prioritas rendah</option></select></div>
+            <textarea id="tDetail" placeholder="Detail / instruksi (opsional)"></textarea>
+            <div><button class="btn" type="submit">Kirim tugas</button></div>
+          </form></div>
+        <div class="box"><div class="hd"><h2>Menunggu dikerjakan</h2></div><div id="inbox"></div></div>
+      </div>
+
+      <!-- Hasil -->
+      <div class="view" id="v-hasil"><div class="box"><div class="hd"><h2>Tugas selesai &amp; hasilnya</h2></div><div id="done"></div></div></div>
+
+      <!-- Log -->
+      <div class="view" id="v-log"><div class="box"><div class="hd"><h2>Log aktivitas</h2></div><div id="actAll"></div></div></div>
+
+      <!-- Laporan -->
+      <div class="view" id="v-laporan"><div class="box"><div class="hd"><h2>Laporan bisnis dari Miky</h2></div><div id="reports"></div></div></div>
+
+      <!-- Operasional Hermes -->
+      <div class="view" id="v-hermes">
+        <div class="box"><div class="hd"><h2>Koneksi Miky (Hermes)</h2></div>
+          <table><tr><th style="width:42%">Terakhir Miky cek kantor</th><td id="hLast">—</td></tr>
+          <tr><th>Status Miky</th><td id="hState">—</td></tr>
+          <tr><th>Chat belum dibalas</th><td id="hUnread">0</td></tr>
+          <tr><th>Tugas di antrean</th><td id="hQueue">0</td></tr></table></div>
+        <div class="box prose"><div class="hd"><h2>Perintah untuk Miky di VPS</h2></div>
+          <p>Miky memakai alat ini untuk membaca tugas dan chat, lalu menulis balasan, laporan, dan status.</p>
+          <div id="cmds"></div></div>
+      </div>
+
+      <!-- Dokumentasi & uji -->
+      <div class="view" id="v-dokumentasi">
+        <div class="box prose"><div class="hd"><h2>Cara kerja kantor</h2></div>
+          <ol><li>Kamu memberi tugas atau chat lewat kantor ini (ketik atau mikrofon).</li>
+          <li>Pesan disimpan di folder <code>/opt/petra-office-v2/data</code> di VPS.</li>
+          <li>Miky mengecek kantor sesuai jadwal dengan <code>office.py cek</code>. Kalau tidak ada pekerjaan, Miky langsung berhenti, jadi tidak memboroskan token.</li>
+          <li>Miky membalas chat, mengerjakan tugas, lalu mengirim laporan dan status. Kantor memperbarui tampilan otomatis setiap 10 detik.</li></ol></div>
+        <div class="box"><div class="hd"><h2>Uji koneksi</h2></div>
+          <p style="color:#c9d0de;margin-top:0">Kirim pesan uji ke Miky. Kalau Miky sudah tersambung, balasan muncul di chat setelah jadwal cek berikutnya.</p>
+          <button class="btn" id="testBtn">Kirim pesan uji</button> <span id="testRes" style="color:var(--mute);font-size:13px;margin-left:8px"></span></div>
+      </div>
+
+      <!-- Peran & izin -->
+      <div class="view" id="v-peran">
+        <div class="box"><div class="hd"><h2>Peran &amp; izin</h2></div>
+          <table><tr><th>Peran</th><th>Boleh</th><th>Tidak boleh tanpa izin Owner</th></tr>
+          <tr><td><b>Petrus</b><br><span style="color:var(--mute)">Pemilik</span></td><td>Semua: memberi tugas, meninjau laporan, membatalkan tugas</td><td>—</td></tr>
+          <tr><td><b>Miky</b><br><span style="color:var(--mute)">Direktur Operasional</span></td><td>Membaca tugas &amp; chat, mengerjakan divisi aktif, menulis laporan, memperbarui status</td><td>Mengubah konfigurasi server, memakai layanan berbayar, mengirim atas nama Owner</td></tr>
+          <tr><td><b>Agen divisi 1–4</b><br><span style="color:var(--mute)">Dijalankan Miky</span></td><td>Mengerjakan tugas divisinya sesuai Master SOP (satu divisi aktif dalam satu waktu)</td><td>Sama seperti Miky</td></tr></table></div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="wrap">
+        <textarea id="chatInput" rows="1" placeholder="Ketik perintah untuk Miky…"></textarea>
+        <button class="round" id="micBtn" title="Bicara ke Miky" aria-label="Bicara ke Miky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="round send" id="sendBtn" title="Kirim" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="hint" id="hint">Enter untuk kirim · Shift+Enter baris baru · 🎤 tekan mikrofon untuk bicara</div>
+    </div>
+  </section>
+
+  <!-- ============ KANAN ============ -->
+  <aside class="right">
+    <div class="sec">Status tim <span id="wkCount"></span></div>
+    <div class="workers" id="workers" style="max-height:48%;overflow:auto"></div>
+    <div class="sec" style="border-top:1px solid var(--line)">Chat dengan Miky</div>
+    <div class="chat" id="chat"></div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), app=$("#app");
+const ROOMS={"1":{c:"var(--blue)",n:"Produk Digital"},"2":{c:"var(--amber)",n:"Media"},"3":{c:"var(--green)",n:"Affiliate"},"4":{c:"var(--red)",n:"Game"}};
+const TITLES={ringkasan:"Ringkasan",kantor:"Kantor",tugas:"Tugas",hasil:"Hasil",log:"Log aktivitas",laporan:"Laporan bisnis",hermes:"Operasional Hermes",dokumentasi:"Dokumentasi & uji",peran:"Peran & izin"};
+let S=null, lastChat=-1, first=true, paused=false;
+try{paused=localStorage.getItem("petraPaused")==="1"}catch(e){}
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function when(v){ if(!v) return ""; const d=new Date(typeof v==="number"?v*1000:v); if(isNaN(d)) return "";
+  const n=new Date(), sec=(n-d)/1000;
+  if(sec<60) return "baru saja"; if(sec<3600) return Math.floor(sec/60)+" mnt lalu";
+  if(d.toDateString()===n.toDateString()) return d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  return d.toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+const busy=s=>["aktif","bekerja"].includes((s||"").toLowerCase());
+const stc=s=>"st-"+(["aktif","bekerja","siaga","menunggu","error","macet","selesai"].includes((s||"").toLowerCase())?s.toLowerCase():"menunggu");
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
+async function api(p,o){const r=await fetch(p,o); if(r.status===401){location.href="/login";throw new Error("login")}
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||("HTTP "+r.status)); return j}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const divName=k=>(S.divisi||{})[k]||"Umum";
+const needsReview=r=>["butuh-owner","gagal"].includes(r.status)&&!r.ditinjau;
+
+/* ---------- navigasi ---------- */
+function go(v){ location.hash=v }
+function route(){
+  const v=(location.hash||"#ringkasan").slice(1); const name=TITLES[v]?v:"ringkasan";
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+name));
+  document.querySelectorAll(".nav a.item").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+name));
+  $("#title").textContent=TITLES[name]; app.classList.remove("shownav"); $("#scroll").scrollTop=0; placeStage();
+}
+addEventListener("hashchange",route);
+
+/* ---------- render ---------- */
+const SKIN=["#f1c7a3","#d9a27c","#b97b56","#8d5a3b"], HAIR=["#2b1d14","#4a2f1c","#151515","#5b3a22"];
+function worker(shirt,i){ const sk=SKIN[i%4], hr=HAIR[(i+1)%4];
+  return `<svg class="wkr" viewBox="0 0 62 58" aria-hidden="true">
+    <rect x="9" y="22" width="20" height="24" rx="5" fill="#26314b"/>
+    <g class="body"><rect x="15" y="29" width="20" height="17" rx="7" fill="${shirt}"/>
+      <g class="head"><circle cx="25" cy="21" r="7.5" fill="${sk}"/><path d="M17.5 20a7.5 7.5 0 0 1 15 0c-3-3-11-3-15 0z" fill="${hr}"/><circle cx="29" cy="21" r="1.1" fill="#1b1b1b"/></g>
+      <path class="armL" d="M22 34 l14 8" stroke="${shirt}" stroke-width="4" stroke-linecap="round"/>
+      <path class="armR" d="M30 34 l10 7" stroke="${sk}" stroke-width="3.4" stroke-linecap="round"/></g>
+    <rect x="37" y="23" width="20" height="14" rx="2" fill="#0b1220" stroke="#4a5878"/><rect class="scr" x="39" y="25" width="16" height="10" rx="1"/>
+    <rect x="45" y="37" width="4" height="4" fill="#4a5878"/><rect x="34" y="41" width="12" height="2" rx="1" fill="#6b7896"/>
+    <rect x="2" y="43" width="58" height="5" rx="2" fill="#3a4766"/><rect x="6" y="48" width="3" height="10" fill="#2a3550"/><rect x="53" y="48" width="3" height="10" fill="#2a3550"/>
+    <text class="zz" x="33" y="12">z</text>
+    <g class="dots"><circle cx="40" cy="12" r="1.6" fill="#fff"/><circle cx="45" cy="12" r="1.6" fill="#fff"/><circle cx="50" cy="12" r="1.6" fill="#fff"/></g></svg>`; }
+const WALKER=`<div class="walker"><span class="tag">Miky</span><svg viewBox="0 0 26 40" width="26" height="40"><circle cx="13" cy="7" r="6" fill="#f1c7a3"/><path d="M7 6a6 6 0 0 1 12 0c-3-2-9-2-12 0z" fill="#2b1d14"/>
+  <rect x="6" y="13" width="14" height="14" rx="5" fill="#9b7bff"/><path class="lg1" d="M10 26v12" stroke="#2a3550" stroke-width="4" stroke-linecap="round"/><path class="lg2" d="M16 26v12" stroke="#2a3550" stroke-width="4" stroke-linecap="round"/></svg></div>`;
+const crew=(c,n,off)=>`<div class="crew">${Array.from({length:n},(_,i)=>worker(c,i+off)).join("")}</div>`;
+const SHIRT={"1":"#4f8cff","2":"#f0b33f","3":"#33c48d","4":"#ff6b6b"};
+
+/* ===== Denah kantor: agen duduk saat bekerja, jalan-jalan saat idle ===== */
+const ROOMS2={ // posisi dalam persen panggung
+  "1":{x:1,y:1.5,w:32,h:43,cls:"wood",lbl:"Divisi 1 · Produk Digital"},
+  "owner":{x:34,y:1.5,w:15,h:30,cls:"boss",lbl:"Owner"},
+  "0":{x:50,y:1.5,w:16,h:30,cls:"boss",lbl:"Miky · Manajer"},
+  "2":{x:67,y:1.5,w:32,h:43,cls:"wood",lbl:"Divisi 2 · Studio Media"},
+  "3":{x:1,y:56,w:32,h:42.5,cls:"wood2",lbl:"Divisi 3 · Affiliate"},
+  "lounge":{x:34,y:62,w:15,h:36,cls:"carpet",lbl:"Lounge"},
+  "rest":{x:50,y:62,w:16,h:36,cls:"rest",lbl:"Istirahat"},
+  "4":{x:67,y:56,w:32,h:42.5,cls:"wood2",lbl:"Divisi 4 · Game"},
+};
+const DIVC={"0":"#9b7bff","1":"#4f8cff","2":"#f0b33f","3":"#33c48d","4":"#ff6b6b"};
+const WALK=[[3,97,47,54],[35,65,34,44],[35,65,56,60],[36,47,68,94],[52,64,68,94],[36,47,68,94],[52,64,68,94]];
+const SKINS=["#f1c7a3","#d9a27c","#b97b56","#8d5a3b","#e8b894"], HAIRS=["#2b1d14","#4a2f1c","#151515","#6b4423","#1d1d2b"];
+function deskSpots(k){ const r=ROOMS2[k], out=[];
+  if(k==="0") return [[r.x+r.w*.32,r.y+r.h*.55],[r.x+r.w*.74,r.y+r.h*.55]];
+  if(k==="owner") return [[r.x+r.w*.5,r.y+r.h*.55]];
+  for(const fy of [.36,.76]) for(const fx of [.19,.5,.81]) out.push([r.x+r.w*fx,r.y+r.h*fy]);
+  return out; }
+function personSVG(shirt,i){ const sk=SKINS[i%5], hr=HAIRS[(i*3+1)%5];
+  return `<svg viewBox="0 0 26 34"><path class="lg1" d="M10 22v10" stroke="#27304a" stroke-width="4" stroke-linecap="round"/><path class="lg2" d="M16 22v10" stroke="#27304a" stroke-width="4" stroke-linecap="round"/>
+  <rect x="6" y="12" width="14" height="13" rx="5" fill="${shirt}"/><path class="ar1" d="M7 15v7" stroke="${shirt}" stroke-width="3.4" stroke-linecap="round"/><path class="ar2" d="M19 15v7" stroke="${shirt}" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="13" cy="7" r="6" fill="${sk}"/><path d="M7 6.5a6 6 0 0 1 12 0c-2.5-2.2-9.5-2.2-12 0z" fill="${hr}"/></svg>`; }
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function randomWalkPoint(){ const z=WALK[Math.floor(Math.random()*WALK.length)]; return [rnd(z[0],z[1]),rnd(z[2],z[3])]; }
+
+const STG={el:null, agents:{}, built:false, timer:null};
+function buildStage(){
+  const el=document.createElement("div"); el.className="stage"; el.id="stage";
+  let h="";
+  for(const [k,r] of Object.entries(ROOMS2)){
+    h+=`<div class="rm ${r.cls}" data-room="${k}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><span class="win" style="left:10%;width:25%"></span><span class="win" style="left:60%;width:25%"></span><span class="lbl ${k==="owner"||k==="0"||k==="lounge"||k==="rest"?"c":""}">${r.lbl}</span></div>`;
+    if(!["lounge","rest"].includes(k)) deskSpots(k).forEach(([x,y],i)=>h+=`<div class="dk" data-desk="${k}-${i}" style="left:${x}%;top:${y}%;--c:${DIVC[k]||"#4f8cff"}"></div>`);
+  }
+  // dekorasi lounge & istirahat
+  h+=`<div class="deco sofa" style="left:36%;top:66%;width:11%;height:5%"></div><div class="deco tbl" style="left:39%;top:76%;width:5%;height:8%"></div>
+      <div class="deco sofa" style="left:36%;top:89%;width:11%;height:5%"></div><div class="deco plant" style="left:46%;top:64%;width:2.2%;height:3.6%"></div>
+      <div class="deco bed" style="left:52%;top:66%;width:5.5%;height:12%"></div><div class="deco bed" style="left:59%;top:66%;width:5.5%;height:12%"></div>
+      <div class="deco tbl" style="left:56%;top:84%;width:4.5%;height:7%"></div><div class="deco plant" style="left:63.5%;top:92%;width:2.2%;height:3.6%"></div>
+      <div class="deco shelf" style="left:35%;top:4.5%;width:4%;height:6%"></div><div class="deco plant" style="left:46.5%;top:4.5%;width:2.2%;height:3.6%"></div>
+      <div class="deco plant" style="left:2%;top:47%;width:2.2%;height:3.6%"></div><div class="deco plant" style="left:95.8%;top:47%;width:2.2%;height:3.6%"></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll(".rm[data-room]").forEach(r=>{ const k=r.dataset.room; if(["0","1","2","3","4"].includes(k)) r.style.cursor="pointer";
+    r.onclick=()=>{ if(!["0","1","2","3","4"].includes(k)) return; $("#tDiv").value=k; go("tugas"); setTimeout(()=>$("#tTitle").focus(),50); }; });
+  STG.el=el; STG.built=true;
+  STG.timer=setInterval(stageTick,700);
+}
+function crewList(){ // daftar semua karakter + statusnya
+  const st=S.status||{}, ag=st.agen||{}, dv=st.divisi||{}, list=[];
+  list.push({id:"PETRUS",name:"Petrus",role:"Owner",div:"owner",color:"#5b6b8f",tc:"#5b6b8f",working:true,note:"Online"});
+  list.push({id:"MIKY",name:"Miky",role:"Direktur Operasional",div:"0",color:"#9b7bff",tc:"#7b5bff",working:busy((st.miky||{}).state),note:(st.miky||{}).note||""});
+  const used={"0":1,"1":0,"2":0,"3":0,"4":0};
+  (S.team||[]).forEach(t=>{ const d=String(t.divisi), e=ag[t.name]||{}, ds=(dv[d]||{}).state;
+    const working = e.state? busy(e.state) : (ds||"").toLowerCase()==="bekerja";
+    list.push({id:t.name,name:t.name,role:t.role,div:d,color:DIVC[d]||"#4f8cff",tc:DIVC[d]||"#4f8cff",working,note:e.note||"",seat:used[d]++}); });
+  return list;
+}
+function stageSync(){
+  if(!STG.built) buildStage();
+  STG.el.classList.toggle("paused",paused);
+  const crew=crewList(), seen=new Set(); let idx=0;
+  const occupied=new Set();
+  for(const c of crew){ seen.add(c.id); idx++;
+    let a=STG.agents[c.id];
+    if(!a){ const el=document.createElement("div"); el.className="ag"; el.style.setProperty("--tc",c.tc);
+      el.innerHTML=`<span class="nm">${esc(c.name.toUpperCase())}</span>${personSVG(c.color,idx)}<span class="bub">…</span>`;
+      const [x,y]=c.working? [0,0] : randomWalkPoint(); el.style.left=x+"%"; el.style.top=y+"%";
+      STG.el.appendChild(el); a=STG.agents[c.id]={el,x,y,moving:false,next:0,first:true}; }
+    a.c=c;
+    const spots=deskSpots(c.div==="owner"?"owner":c.div), seat=c.div==="owner"?0:c.div==="0"?(c.id==="MIKY"?0:1):(c.seat||0);
+    a.desk=spots[seat%spots.length]; a.deskId=`${c.div}-${seat%spots.length}`;
+    a.el.title=`${c.name} · ${c.role}${c.note?" — "+c.note:""} (${c.working?"bekerja":"idle"})`;
+    if(c.working){ occupied.add(a.deskId);
+      if(a.first){ a.x=a.desk[0]; a.y=a.desk[1]; a.el.style.transitionDuration="0s"; a.el.style.left=a.x+"%"; a.el.style.top=a.y+"%"; a.el.classList.add("sit"); }
+      else if(!a.seated && !a.moving) moveTo(a,a.desk[0],a.desk[1],true);
+    } else if(a.seated){ a.seated=false; a.el.classList.remove("sit"); a.next=0; }
+    a.first=false;
+  }
+  for(const id of Object.keys(STG.agents)) if(!seen.has(id)){ STG.agents[id].el.remove(); delete STG.agents[id]; }
+  STG.el.querySelectorAll(".dk").forEach(d=>d.classList.toggle("on",occupied.has(d.dataset.desk)));
+  for(const a of Object.values(STG.agents)) if(a.c.working && a.x===a.desk[0] && a.y===a.desk[1]){ a.seated=true; a.el.classList.add("sit"); }
+}
+function moveTo(a,x,y,toDesk){
+  const dist=Math.hypot(x-a.x,(y-a.y)*0.62), dur=Math.max(.6,dist*0.16);
+  a.moving=true; a.seated=false; a.el.classList.remove("sit"); a.el.classList.add("walk");
+  a.el.style.transitionDuration=dur+"s"; a.el.style.left=x+"%"; a.el.style.top=y+"%"; a.x=x; a.y=y;
+  clearTimeout(a.t); a.t=setTimeout(()=>{ a.moving=false; a.el.classList.remove("walk");
+    if(toDesk && a.c.working){ a.seated=true; a.el.classList.add("sit"); }
+    a.next=Date.now()+rnd(1500,6000); }, dur*1000);
+}
+function stageTick(){
+  if(paused||!STG.el||!STG.el.isConnected) return;
+  const now=Date.now();
+  for(const a of Object.values(STG.agents)){
+    if(a.moving) continue;
+    if(a.c.working){ if(!a.seated) moveTo(a,a.desk[0],a.desk[1],true); continue; }
+    if(now>=a.next){ const [x,y]=randomWalkPoint(); moveTo(a,x,y,false); }
+  }
+}
+function placeStage(){ if(!STG.el) return; const v=(location.hash||"#ringkasan").slice(1); const h=$(v==="kantor"?"#holder2":"#holder1"); if(STG.el.parentNode!==h) h.appendChild(STG.el); }
+function renderPlans(){
+  stageSync(); placeStage();
+  document.querySelectorAll(".pauseBtn").forEach(b=>b.textContent=paused?"▶ Lanjut animasi":"⏸ Jeda animasi");
+}
+function taskCard(t,done){
+  return `<div class="card"><div class="h"><div><b>${esc(t.title)}</b><div class="d">${esc(divName(t.divisi))} · ${esc(when(done?(t.selesai||t.mtime):(t.dibuat||t.mtime)))}</div></div>
+    ${done?`<span class="tag ok">selesai</span>`:`<span class="tag ${t.prioritas==="tinggi"?"red":""}">${esc(t.prioritas||"normal")}</span>`}</div>
+    ${t.body&&t.body!=="(tanpa detail)"?`<div class="body">${esc(t.body)}</div>`:""}
+    ${!done?`<div style="margin-top:6px"><button class="x" data-cancel="${esc(t.id)}">Batalkan</button></div>`:""}</div>`;
+}
+function actHTML(list){ return list.length? list.map(a=>`<div class="act"><span class="w">${esc(a.who)}</span><span>${esc(a.text)}</span><span class="tm">${esc(when(a.at))}</span></div>`).join("") : `<div class="empty">Belum ada aktivitas</div>`; }
+function reportCard(r){
+  const long=(r.body||"").length>280, rv=needsReview(r);
+  const cls=r.status==="berhasil"?"ok":rv?"amb":r.status==="gagal"?"red":"";
+  return `<div class="card"><div class="h"><div><b>${esc(r.title)}</b><div class="d">${esc(divName(r.divisi))} · ${esc(when(r.dibuat||r.mtime))}${r.ditinjau?" · sudah ditinjau":""}</div></div>
+    ${r.status?`<span class="tag ${cls}">${esc(rv?"perlu ditinjau":r.status)}</span>`:""}</div>
+    ${long?`<div class="body">${esc(r.body.slice(0,280))}…</div><details><summary>Baca lengkap</summary><div class="body">${esc(r.body)}</div></details>`:`<div class="body">${esc(r.body)}</div>`}
+    ${rv?`<div style="margin-top:8px"><button class="btn sm" data-ack="${esc(r.id)}">Tandai sudah ditinjau</button></div>`:""}</div>`;
+}
+function renderWorkers(){
+  const crew=crewList(), row=c=>`<div class="wk" title="${esc(c.note||"")}"><div class="av" style="--c:${c.color}">${esc(c.name[0])}</div><div class="i"><b>${esc(c.name)}</b><div class="s">${esc(c.role)}${c.note?" · "+esc(c.note):""}</div></div><span class="badge2 ${c.working?"on":""}">${c.working?"Bekerja":"Idle"}</span></div>`;
+  let h=crew.filter(c=>["owner","0"].includes(c.div)).map(row).join("");
+  for(const k of ["1","2","3","4"]){ const m=crew.filter(c=>c.div===k);
+    h+=`<div class="tm-grp">Divisi ${k} · ${esc(ROOMS[k].n)} — ${m.length} agen</div>`;
+    h+= m.length? m.map(row).join("") : `<div class="tm-empty">6 tempat kerja tersedia.</div>`; }
+  $("#workers").innerHTML=h;
+  $("#wkCount").textContent=crew.filter(c=>c.working&&c.div!=="owner").length+" bekerja";
+}
+function renderChat(){
+  const c=S.chat||[], box=$("#chat"); if(c.length===lastChat) return;
+  const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=c.length? c.map(m=>{const o=m.from==="Owner"; return `<div class="msg ${o?"owner":"miky"}"><div class="b">${esc(m.text)}<span class="tm">${o?"Kamu":"Miky"}${m.via==="suara"?" · 🎤":""} · ${esc(when(m.at))}</span></div></div>`}).join("")
+    : `<div class="empty">Belum ada percakapan.<br>Ketik atau tekan 🎤 di bawah untuk bicara dengan Miky.</div>`;
+  if(!first&&lastChat>=0&&c.length>lastChat&&c[c.length-1].from!=="Owner") toast("Pesan baru dari Miky");
+  if(atBottom||lastChat<0) box.scrollTop=box.scrollHeight; lastChat=c.length;
+}
+function renderHermes(){
+  const st=S.status||{}, m=st.miky||{}, chat=S.chat||[];
+  let unread=0; for(let i=chat.length-1;i>=0&&chat[i].from==="Owner";i--) unread++;
+  $("#hLast").innerHTML=st.last_check? esc(when(st.last_check))+` <span style="color:var(--mute)">(${esc(new Date(st.last_check).toLocaleString("id-ID"))})</span>` : `<span style="color:var(--amber)">Belum pernah — Miky belum tersambung</span>`;
+  $("#hState").innerHTML=`<span class="pill ${stc(m.state)}"><span class="dot"></span>${esc(m.state||"siaga")}</span> ${esc(m.note||"")}`;
+  $("#hUnread").textContent=unread; $("#hQueue").textContent=(S.inbox||[]).length;
+}
+const CMDS=[["Cek pekerjaan baru","python3 /opt/petra-office-v2/office.py cek"],["Balas chat Owner",'python3 /opt/petra-office-v2/office.py balas "Siap, saya kerjakan"'],
+  ["Kirim laporan",'python3 /opt/petra-office-v2/office.py lapor --divisi 1 --judul "Judul" --status berhasil --isi "Isi laporan"'],
+  ["Tandai tugas selesai",'python3 /opt/petra-office-v2/office.py selesai ID_TUGAS "ringkasan hasil"'],
+  ["Ubah status",'python3 /opt/petra-office-v2/office.py status --miky --state bekerja --catatan "Sedang mengerjakan..."'],
+  ["Tulis briefing",'python3 /opt/petra-office-v2/office.py briefing "Ringkasan hari ini..."']];
+$("#cmds").innerHTML=CMDS.map(([l,c],i)=>`<div style="font-size:12.5px;color:var(--mute);margin-top:10px">${esc(l)}</div><div class="code"><code>${esc(c)}</code><button data-copy="${i}">Salin</button></div>`).join("");
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(CMDS[b.dataset.copy][1]).then(()=>{b.textContent="Tersalin";setTimeout(()=>b.textContent="Salin",1500)})});
+
+function render(){
+  const st=S.status||{}, dv=st.divisi||{}, inbox=S.inbox||[], done=S.done||[], reps=S.reports||[];
+  const run=crewList().filter(c=>c.working&&c.div!=="owner").length;
+  const tot=done.length+inbox.length; $("#sProg").textContent=(tot?Math.round(done.length/tot*100):0)+"%";
+  const rv=reps.filter(needsReview).length;
+  $("#sRun").textContent=run; $("#sDone").textContent=done.length; $("#sReview").textContent=rv;
+  const ni=$("#navInbox"); ni.hidden=!inbox.length; ni.textContent=inbox.length;
+  const nr=$("#navReview"); nr.hidden=!rv; nr.textContent=rv;
+  renderPlans(); renderWorkers(); renderChat(); renderHermes();
+  const b=st.briefing; $("#brief").innerHTML=b&&b.text? esc(b.text) : `<span style="color:var(--mute)">Belum ada briefing. Miky bisa menulisnya dengan perintah <code>office.py briefing</code>, misalnya tiap pagi.</span>`;
+  $("#briefAt").textContent=b&&b.updated_at? "oleh Miky · "+when(b.updated_at):"";
+  $("#newTasks").innerHTML=inbox.length? inbox.slice(0,5).map(t=>taskCard(t,false)).join("") : `<div class="empty">Tidak ada tugas menunggu</div>`;
+  $("#newAct").innerHTML=actHTML((S.activity||[]).slice(0,7));
+  $("#inbox").innerHTML=inbox.length? inbox.map(t=>taskCard(t,false)).join("") : `<div class="empty">Tidak ada tugas menunggu</div>`;
+  $("#done").innerHTML=done.length? done.map(t=>taskCard(t,true)).join("") : `<div class="empty">Belum ada tugas selesai</div>`;
+  $("#actAll").innerHTML=actHTML(S.activity||[]);
+  $("#reports").innerHTML=reps.length? reps.map(reportCard).join("") : `<div class="empty">Belum ada laporan dari Miky</div>`;
+  document.querySelectorAll("[data-cancel]").forEach(e=>e.onclick=async()=>{try{await post(`/api/tasks/${e.dataset.cancel}/cancel`);toast("Tugas dibatalkan");load()}catch(x){toast(x.message)}});
+  document.querySelectorAll("[data-ack]").forEach(e=>e.onclick=async()=>{try{await post(`/api/reports/${e.dataset.ack}/ack`);toast("Laporan ditandai sudah ditinjau");load()}catch(x){toast(x.message)}});
+}
+async function load(){
+  try{ S=await api("/api/state");
+    if(first) $("#tDiv").innerHTML=Object.entries(S.divisi).map(([k,v])=>`<option value="${k}">${esc(k==="0"?"Umum (Miky)":v)}</option>`).join("");
+    render(); first=false;
+  }catch(e){ if(e.message!=="login") $("#hint").textContent="Gagal memuat data: "+e.message }
+}
+
+/* ---------- aksi ---------- */
+function fullscreen(){ const el=STG.el; if(!el) return; document.fullscreenElement? document.exitFullscreen() : el.requestFullscreen&&el.requestFullscreen(); }
+document.querySelectorAll(".pauseBtn").forEach(b=>b.onclick=()=>{ paused=!paused; try{localStorage.setItem("petraPaused",paused?"1":"0")}catch(e){} renderPlans(); });
+$("#taskForm").onsubmit=async e=>{ e.preventDefault();
+  try{ await post("/api/tasks",{title:$("#tTitle").value,detail:$("#tDetail").value,divisi:$("#tDiv").value,prioritas:$("#tPrio").value});
+    $("#tTitle").value="";$("#tDetail").value="";toast("Tugas terkirim ke Miky");load() }catch(x){toast(x.message)} };
+$("#testBtn").onclick=async()=>{ try{ await post("/api/chat",{text:"[Uji koneksi] Miky, kalau pesan ini terbaca, balas: Koneksi kantor OK.",via:"ketik"});
+  $("#testRes").textContent="Terkirim. Tunggu balasan Miky di panel chat."; lastChat=-2; load() }catch(x){toast(x.message)} };
+
+/* ---------- chat + mikrofon ---------- */
+const input=$("#chatInput");
+const autosize=()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,150)+"px"};
+input.addEventListener("input",autosize);
+let byVoice=false;
+async function sendChat(){ const text=input.value.trim(); if(!text) return; const via=byVoice?"suara":"ketik";
+  input.value="";autosize();byVoice=false;
+  try{ await post("/api/chat",{text,via}); lastChat=-2; await load(); app.classList.add("showright"); setTimeout(()=>app.classList.remove("showright"),4000) }
+  catch(x){input.value=text;toast(x.message)} }
+$("#sendBtn").onclick=sendChat;
+$("#talkBtn").onclick=()=>$("#micBtn").click();
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null,listening=false,base="";
+const HINT=$("#hint").textContent;
+$("#micBtn").onclick=()=>{
+  if(!SR){toast("Browser ini belum mendukung input suara. Pakai Google Chrome atau Edge.");return}
+  if(listening){rec.stop();return}
+  rec=new SR(); rec.lang="id-ID"; rec.interimResults=true; rec.continuous=false; base=input.value?input.value.trim()+" ":"";
+  rec.onstart=()=>{listening=true;$("#micBtn").classList.add("rec");$("#hint").textContent="🎤 Mendengarkan… bicara sekarang (tekan lagi untuk berhenti)"};
+  rec.onresult=e=>{let f="",t="";for(const r of e.results)(r.isFinal?(f+=r[0].transcript):(t+=r[0].transcript));input.value=base+f+t;autosize();if(f)byVoice=true};
+  rec.onerror=e=>toast(e.error==="not-allowed"?"Izinkan akses mikrofon di browser dulu":"Mikrofon: "+e.error);
+  rec.onend=()=>{listening=false;$("#micBtn").classList.remove("rec");$("#hint").textContent=HINT;if(byVoice&&input.value.trim())sendChat()};
+  rec.start();
+};
+
+const mq=matchMedia("(max-width:1180px)"); const rb=()=>$("#rightBtn").style.display=mq.matches?"inline-block":"none"; mq.addEventListener("change",rb); rb();
+function tick(){$("#clock").textContent=new Date().toLocaleString("id-ID",{weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
+tick(); setInterval(tick,30000); route(); load(); setInterval(load,10000);
+</script>
+</body>
+</html>
