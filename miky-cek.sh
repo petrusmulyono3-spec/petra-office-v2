@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dijalankan cron setiap 5 menit. Membangunkan Miky HANYA kalau ada chat/tugas baru.
+# Dijalankan cron setiap 1 menit. Membangunkan Miky HANYA kalau ada chat/tugas baru.
 # Kalau tidak ada pekerjaan, skrip berhenti tanpa memanggil AI (0 token).
 DIR=/opt/petra-office-v2
 exec 9>/tmp/miky-cek.lock

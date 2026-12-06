@@ -233,6 +233,14 @@ th{color:var(--mute);font-weight:600;font-size:12.5px}
 .msg.owner .b{background:var(--blue);color:#fff;border-bottom-right-radius:4px}
 .msg.miky .b{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
 .msg .tm{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.msg .say{background:none;border:0;padding:0 0 0 6px;font-size:12px;opacity:.8;cursor:pointer}
+.vbar{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
+.vbtn{font:600 12px Inter,system-ui;border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--text)}
+.vbtn.on{background:rgba(155,123,255,.18);border-color:var(--violet);color:#fff}
+.wait{display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);padding:6px 4px}
+.wait.show{display:flex}
+.wait i{width:8px;height:8px;border-radius:50%;background:var(--violet);animation:pulse 1.4s infinite}
+.speaking .av{box-shadow:0 0 0 3px var(--violet)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2a3550;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 .menu-btn{display:none;background:none;border:0;font-size:20px;padding:0 4px}
@@ -385,7 +393,9 @@ th{color:var(--mute);font-weight:600;font-size:12.5px}
     <div class="sec">Status tim <span id="wkCount"></span></div>
     <div class="workers" id="workers" style="max-height:48%;overflow:auto"></div>
     <div class="sec" style="border-top:1px solid var(--line)">Chat dengan Miky</div>
+    <div class="vbar"><button class="vbtn" id="voiceBtn" type="button">🔊 Suara Miky</button><button class="vbtn" id="convoBtn" type="button">🗣 Mode ngobrol</button></div>
     <div class="chat" id="chat"></div>
+    <div class="wait" id="wait" style="padding-left:14px"><i></i><span>Miky sedang membaca pesanmu… (dicek tiap menit)</span></div>
   </aside>
 </div>
 <div class="toast" id="toast"></div>
@@ -572,11 +582,35 @@ function renderWorkers(){
 function renderChat(){
   const c=S.chat||[], box=$("#chat"); if(c.length===lastChat) return;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
-  box.innerHTML=c.length? c.map(m=>{const o=m.from==="Owner"; return `<div class="msg ${o?"owner":"miky"}"><div class="b">${esc(m.text)}<span class="tm">${o?"Kamu":"Miky"}${m.via==="suara"?" · 🎤":""} · ${esc(when(m.at))}</span></div></div>`}).join("")
+  box.innerHTML=c.length? c.map((m,i)=>{const o=m.from==="Owner"; return `<div class="msg ${o?"owner":"miky"}"><div class="b">${esc(m.text)}<span class="tm">${o?"Kamu":"Miky"}${m.via==="suara"?" · 🎤":""} · ${esc(when(m.at))}${o?"":`<button class="say" data-say="${i}" title="Dengarkan">🔊</button>`}</span></div></div>`}).join("")
     : `<div class="empty">Belum ada percakapan.<br>Ketik atau tekan 🎤 di bawah untuk bicara dengan Miky.</div>`;
   if(!first&&lastChat>=0&&c.length>lastChat&&c[c.length-1].from!=="Owner") toast("Pesan baru dari Miky");
   if(atBottom||lastChat<0) box.scrollTop=box.scrollHeight; lastChat=c.length;
+  box.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>speak(c[+b.dataset.say].text,true));
+  // bacakan balasan Miky yang baru
+  const newOnes=c.filter(m=>m.from!=="Owner"&&m.id&&!spoken.has(m.id));
+  newOnes.forEach(m=>spoken.add(m.id)); saveSpoken();
+  if(!firstSpeak&&voiceOn) newOnes.forEach(m=>{ try{speak(m.text)}catch(e){} });
+  firstSpeak=false;
+  updateWait();
 }
+/* ---------- suara Miky (gratis, suara bawaan browser) ---------- */
+let voiceOn=true, convo=false, firstSpeak=true, spoken=new Set(), speakQ=0;
+try{ voiceOn=localStorage.getItem("petraVoice")!=="0"; spoken=new Set(JSON.parse(localStorage.getItem("petraSpoken")||"[]")); }catch(e){}
+function saveSpoken(){ try{localStorage.setItem("petraSpoken",JSON.stringify([...spoken].slice(-300)))}catch(e){} }
+function pickVoice(){ const vs=speechSynthesis.getVoices(); return vs.find(v=>/^id/i.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>/^id/i.test(v.lang))||null; }
+function speak(text,force){
+  if(!("speechSynthesis" in window)){ if(force) toast("Browser ini belum bisa membacakan suara. Pakai Chrome."); return; }
+  if(!voiceOn&&!force) return;
+  const u=new SpeechSynthesisUtterance(String(text).replace(/[*_#`>]/g,"")); u.lang="id-ID"; const v=pickVoice(); if(v) u.voice=v; u.rate=1.02;
+  speakQ++; document.body.classList.add("speaking");
+  u.onend=u.onerror=()=>{ speakQ=Math.max(0,speakQ-1); if(!speakQ){ document.body.classList.remove("speaking"); if(convo&&!listening) setTimeout(()=>{ if(convo&&!listening&&!speechSynthesis.speaking) $("#micBtn").click(); },400); } };
+  try{ speechSynthesis.speak(u); }catch(e){ speakQ=Math.max(0,speakQ-1); document.body.classList.remove("speaking"); }
+}
+if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};
+function updateWait(){ const c=(S&&S.chat)||[]; const waiting=c.length&&c[c.length-1].from==="Owner"; $("#wait").classList.toggle("show",!!waiting); }
+function paintVoice(){ $("#voiceBtn").classList.toggle("on",voiceOn); $("#voiceBtn").textContent=voiceOn?"🔊 Suara Miky: aktif":"🔇 Suara Miky: mati";
+  $("#convoBtn").classList.toggle("on",convo); $("#convoBtn").textContent=convo?"🗣 Mode ngobrol: aktif":"🗣 Mode ngobrol"; }
 function renderHermes(){
   const st=S.status||{}, m=st.miky||{}, chat=S.chat||[];
   let unread=0; for(let i=chat.length-1;i>=0&&chat[i].from==="Owner";i--) unread++;
@@ -639,6 +673,10 @@ async function sendChat(){ const text=input.value.trim(); if(!text) return; cons
   catch(x){input.value=text;toast(x.message)} }
 $("#sendBtn").onclick=sendChat;
 $("#talkBtn").onclick=()=>$("#micBtn").click();
+$("#voiceBtn").onclick=()=>{ voiceOn=!voiceOn; try{localStorage.setItem("petraVoice",voiceOn?"1":"0")}catch(e){} if(!voiceOn) speechSynthesis.cancel(); else speak("Suara Miky aktif.",true); paintVoice(); };
+$("#convoBtn").onclick=()=>{ convo=!convo; if(convo){ voiceOn=true; paintVoice(); speak("Mode ngobrol aktif. Silakan bicara.",true); toast("Mode ngobrol: bicara, Miky menjawab dengan suara, lalu mikrofon menyala lagi"); } else { paintVoice(); if(listening) rec.stop(); } };
+paintVoice();
+setInterval(()=>{ if(convo&&S&&(S.chat||[]).length&&S.chat[S.chat.length-1].from==="Owner") load(); },3000);
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null,listening=false,base="";
 const HINT=$("#hint").textContent;

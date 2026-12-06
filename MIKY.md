@@ -15,7 +15,8 @@ Semua urusan kantor dikerjakan dengan alat ini (jalankan dari terminal VPS):
    - Jika hasilnya "Tidak ada pekerjaan baru", BERHENTI. Jangan lakukan apa pun lagi
      (ini menghemat token).
 2. Jika ada **chat Owner yang belum dibalas**: pahami, kerjakan bila itu perintah singkat,
-   lalu balas dengan `office.py balas "..."`. Balasan singkat, bahasa Indonesia.
+   lalu balas dengan `office.py balas "..."`. Balasan singkat (1–3 kalimat), bahasa Indonesia,
+   gaya ngobrol. Balasanmu DIBACAKAN dengan suara di kantor, jadi hindari tabel, simbol, dan daftar panjang.
    Kalau perintahnya besar, balas dulu "Siap, saya kerjakan" lalu kerjakan seperti tugas.
 3. Jika ada **tugas menunggu**: ambil satu per satu (prioritas tinggi dulu).
    - `office.py lihat <id>` untuk membaca detail.
