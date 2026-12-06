@@ -128,6 +128,11 @@ def cmd_cek(a):
         print("\nTidak ada pekerjaan baru. Tidak perlu melakukan apa-apa.")
 
 
+def cmd_ada(a):
+    """Keluar dengan kode 0 kalau ada pekerjaan, 1 kalau tidak. Tanpa output, tanpa AI."""
+    sys.exit(0 if (unanswered() or inbox()) else 1)
+
+
 def cmd_chat(a):
     u = unanswered()
     if not u:
@@ -238,6 +243,7 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("cek").set_defaults(f=cmd_cek)
     sp.add_parser("chat").set_defaults(f=cmd_chat)
+    sp.add_parser("ada").set_defaults(f=cmd_ada)
     b = sp.add_parser("balas"); b.add_argument("teks", nargs="+"); b.set_defaults(f=cmd_balas)
     sp.add_parser("tugas").set_defaults(f=cmd_tugas)
     l = sp.add_parser("lihat"); l.add_argument("id"); l.set_defaults(f=cmd_lihat)
