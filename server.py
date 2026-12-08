@@ -50,13 +50,12 @@ DEFAULT_TEAM = [
     {"name": "VERA", "role": "Agen Produk Digital", "divisi": "1"},
     {"name": "NEXA", "role": "Agen Produk Digital", "divisi": "1"},
     {"name": "ARKA", "role": "Agen Produk Digital", "divisi": "1"},
-    {"name": "ATLAS", "role": "Riset Niche & Tren", "divisi": "2"},
+    {"name": "ATLAS", "role": "Riset Tren & Analitik Performa", "divisi": "2"},
     {"name": "CLAUDE", "role": "Naskah, Narasi & Paket Konten", "divisi": "2"},
     {"name": "EMERALD", "role": "Motion Graphics & Produksi Shorts", "divisi": "2"},
     {"name": "ORION", "role": "Editor Video Panjang (potong diam, transkrip, subtitle)", "divisi": "2"},
     {"name": "IRIS", "role": "Thumbnail, Branding & Quality Control", "divisi": "2"},
     {"name": "RENO", "role": "SEO, Penjadwalan & Publikasi", "divisi": "2"},
-    {"name": "VEGA", "role": "Analitik & Evaluasi Performa", "divisi": "2"},
 ]
 
 

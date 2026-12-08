@@ -224,7 +224,7 @@ def cmd_siaga_kalau_lupa(a):
         save_status(st)
 
 
-DIVISI2 = [{'name': 'ATLAS', 'role': 'Riset Niche & Tren', 'divisi': '2'}, {'name': 'CLAUDE', 'role': 'Naskah, Narasi & Paket Konten', 'divisi': '2'}, {'name': 'EMERALD', 'role': 'Motion Graphics & Produksi Shorts', 'divisi': '2'}, {'name': 'ORION', 'role': 'Editor Video Panjang (potong diam, transkrip, subtitle)', 'divisi': '2'}, {'name': 'IRIS', 'role': 'Thumbnail, Branding & Quality Control', 'divisi': '2'}, {'name': 'RENO', 'role': 'SEO, Penjadwalan & Publikasi', 'divisi': '2'}, {'name': 'VEGA', 'role': 'Analitik & Evaluasi Performa', 'divisi': '2'}]
+DIVISI2 = [{'name': 'ATLAS', 'role': 'Riset Tren & Analitik Performa', 'divisi': '2'}, {'name': 'CLAUDE', 'role': 'Naskah, Narasi & Paket Konten', 'divisi': '2'}, {'name': 'EMERALD', 'role': 'Motion Graphics & Produksi Shorts', 'divisi': '2'}, {'name': 'ORION', 'role': 'Editor Video Panjang (potong diam, transkrip, subtitle)', 'divisi': '2'}, {'name': 'IRIS', 'role': 'Thumbnail, Branding & Quality Control', 'divisi': '2'}, {'name': 'RENO', 'role': 'SEO, Penjadwalan & Publikasi', 'divisi': '2'}]
 
 
 def cmd_tim_divisi2(a):
