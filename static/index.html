@@ -571,7 +571,7 @@ function reportCard(r){
   return `<div class="card"><div class="h"><div><b>${esc(r.title)}</b><div class="d">${esc(divName(r.divisi))} · ${esc(when(r.dibuat||r.mtime))}${r.ditinjau?" · sudah ditinjau":""}</div></div>
     ${r.status?`<span class="tag ${cls}">${esc(rv?"perlu ditinjau":r.status)}</span>`:""}</div>
     ${long?`<div class="body">${linkify(r.body.slice(0,280))}…</div><details><summary>Baca lengkap</summary><div class="body">${linkify(r.body)}</div></details>`:`<div class="body">${linkify(r.body)}</div>`}${videoOf(r)}
-    ${rv?`<div style="margin-top:8px"><button class="btn sm" data-ack="${esc(r.id)}">Tandai sudah ditinjau</button></div>`:""}</div>`;
+    ${rv?(r.jenis==="rencana"&&r.folder?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-setujui="${esc(r.folder)}" data-rid="${esc(r.id)}">✓ Setujui & render</button><button class="btn ghost sm" data-ubah="${esc(r.title)}">Minta ubah lewat chat</button></div>`:`<div style="margin-top:8px"><button class="btn sm" data-ack="${esc(r.id)}">Tandai sudah ditinjau</button></div>`):""}</div>`;
 }
 function renderWorkers(){
   const crew=crewList(), row=c=>`<div class="wk" title="${esc(c.note||"")}"><div class="av" style="--c:${c.color}">${esc(c.name[0])}</div><div class="i"><b>${esc(c.name)}</b><div class="s">${esc(c.role)}${c.note?" · "+esc(c.note):""}</div></div><span class="badge2 ${c.working?"on":""}">${c.working?"Bekerja":"Idle"}</span></div>`;
@@ -659,6 +659,8 @@ function render(){
   $("#actAll").innerHTML=actHTML(S.activity||[]);
   $("#reports").innerHTML=reps.length? reps.map(reportCard).join("") : `<div class="empty">Belum ada laporan dari Miky</div>`;
   document.querySelectorAll("[data-cancel]").forEach(e=>e.onclick=async()=>{try{await post(`/api/tasks/${e.dataset.cancel}/cancel`);toast("Tugas dibatalkan");load()}catch(x){toast(x.message)}});
+  document.querySelectorAll("[data-setujui]").forEach(e=>e.onclick=async()=>{ try{ await post(`/api/media/${e.dataset.setujui}/setujui`); await post(`/api/reports/${e.dataset.rid}/ack`); toast("Disetujui. ORION mulai merender dalam 1 menit."); load(); }catch(x){toast(x.message)} });
+  document.querySelectorAll("[data-ubah]").forEach(e=>e.onclick=()=>{ const i=$("#chatInput"); i.value=`Untuk "${e.dataset.ubah}", tolong ubah: `; i.focus(); });
   document.querySelectorAll("[data-ack]").forEach(e=>e.onclick=async()=>{try{await post(`/api/reports/${e.dataset.ack}/ack`);toast("Laporan ditandai sudah ditinjau");load()}catch(x){toast(x.message)}});
 }
 async function load(){

@@ -53,11 +53,24 @@ Saat mengerjakan tugas Divisi 2, ubah status agen yang sesuai supaya Owner melih
 ## Tugas edit video (ORION)
 
 Kalau Owner memberi tugas edit video berisi link Google Drive atau path file:
-1. Jalankan ORION di latar belakang (prosesnya bisa lama, jangan ditunggu):
-   `nohup /opt/orion-venv/bin/python /opt/petra-office-v2/orion.py "LINK_ATAU_PATH" --judul "JUDUL" > /tmp/orion.log 2>&1 &`
-   Tambahkan `--transkrip` kalau Owner minta subtitle atau transkrip.
-2. Balas Owner: "ORION mulai mengedit, hasilnya akan muncul di Laporan bisnis."
-3. Tandai tugas selesai dengan catatan "ORION sedang memproses".
-ORION sendiri yang mengirim laporan dan mengubah statusnya ketika selesai atau gagal.
-Kalau Owner minta memotong kalimat yang diulang, baca transkrip.txt di folder hasil, usulkan daftar
-bagian yang dibuang (menit:detik), dan tunggu persetujuan Owner sebelum memotong dengan ffmpeg.
+1. Jalankan ORION di latar belakang (unduh + transkrip bisa sampai 1 jam, jangan ditunggu):
+   `nohup /opt/orion-venv/bin/python /opt/petra-office-v2/orion.py siapkan "LINK_ATAU_PATH" --judul "JUDUL" > /tmp/orion.log 2>&1 &`
+2. Balas Owner: "ORION mulai menyiapkan video. Rencana edit akan dikirim untuk disetujui."
+3. Tandai tugas selesai. Saat transkrip siap, ORION membuat tugas baru "Susun rencana edit" untukmu.
+
+## Rencana edit video
+
+Untuk tugas "Susun rencana edit": baca transkrip.txt (format `[mulai-selesai] kalimat`, detik) dan rencana.json di folder itu.
+rencana.json sudah berisi `diam` (jangan diubah) dan `hapus` hasil deteksi otomatis. Sempurnakan lalu simpan:
+- `hapus`: [{"mulai": detik, "selesai": detik, "alasan": "..."}]. Buang: kalimat salah ucap yang diulang (buang versi pertama),
+  bagian setelah Owner berkata "Miky, hapus bagian ini" beserta kalimat sebelumnya, dan obrolan yang jelas tidak relevan.
+  Jangan membuang penjelasan penting. Kalau ragu, jangan dibuang.
+- `grafis`: [{"waktu": detik, "durasi": 3-6, "jenis": "judul|teks|sorot|perintah", "teks": "maks 8 kata"}] untuk awal
+  topik baru, poin penting, perintah/nilai yang diketik, dan angka penting. Sekitar 1 grafis per 1-2 menit.
+- `efek`: [{"waktu": detik, "jenis": "tawa|ding|whoosh|pop"}] secukupnya: tawa kecil saat lucu, ding saat poin penting,
+  whoosh saat pindah topik. Maksimal 1 efek per menit.
+- `shorts`: 3-5 potongan [{"mulai": detik, "selesai": detik, "judul": "...", "hook": "kalimat pembuka 3 detik"}],
+  masing-masing 20-60 detik, berdiri sendiri, dimulai dengan kalimat yang langsung menarik.
+Semua waktu memakai detik video ASLI (sesuai transkrip). Lalu jalankan:
+`/opt/orion-venv/bin/python /opt/petra-office-v2/orion.py rencana FOLDER` dan tandai tugas selesai.
+Render baru berjalan setelah Owner menekan "Setujui & render" di kantor.

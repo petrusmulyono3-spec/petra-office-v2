@@ -374,6 +374,14 @@ class Handler(BaseHTTPRequestHandler):
             log_activity("Owner", f"Memberi tugas: {title}", "tugas")
             set_miky("bekerja", f"Menerima tugas baru: {title[:60]}")
             return self.send(201, {"ok": True, "id": name})
+        m = re.fullmatch(r"/api/media/([\w\-]+)/setujui", path)
+        if m:
+            folder = DATA / "media" / m.group(1)
+            if not (folder / "rencana.json").exists():
+                return self.send(404, {"error": "rencana tidak ditemukan"})
+            (folder / "disetujui").write_text(datetime.now(WIB).isoformat(timespec="seconds"))
+            log_activity("Owner", f"Menyetujui rencana edit: {m.group(1)}", "tinjau")
+            return self.send(200, {"ok": True})
         m = re.fullmatch(r"/api/reports/([\w\-]+)/ack", path)
         if m:
             f = DATA / "reports" / f"{m.group(1)}.md"

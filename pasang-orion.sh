@@ -14,6 +14,8 @@ echo "[2/4] Membuat lingkungan Python ORION..."
 echo "[3/4] Memasang pengenal suara untuk transkrip (bisa beberapa menit)..."
 "$VENV/bin/pip" install -q faster-whisper || echo "   (transkrip dilewati: faster-whisper gagal dipasang, potong-diam tetap jalan)"
 chown -R "$HUSER:$HUSER" "$VENV"
+echo "   Mengunduh model transkrip bahasa Indonesia (sekitar 500 MB, sekali saja)..."
+sudo -u "$HUSER" -H "$VENV/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8'); print('   model siap')" || echo "   (model akan diunduh saat transkrip pertama)"
 mkdir -p "$DIR/data/media" && chown -R "$HUSER:$HUSER" "$DIR/data/media"
 echo "[4/4] Cek versi:"
 ffmpeg -version | head -1

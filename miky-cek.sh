@@ -4,6 +4,14 @@
 DIR=/opt/petra-office-v2
 exec 9>"/tmp/miky-cek-$(id -u).lock"
 flock -n 9 || exit 0                      # Miky masih bekerja dari putaran sebelumnya
+# Render video yang sudah disetujui Owner (tanpa AI, berjalan di latar belakang)
+for f in "$DIR"/data/media/*/disetujui; do
+  [ -e "$f" ] || continue
+  d=$(dirname "$f")
+  [ -e "$d/render.done" ] || [ -e "$d/render.lock" ] && continue
+  echo "$(date '+%F %T') merender $d"
+  nohup /opt/orion-venv/bin/python "$DIR/orion.py" render "$d" >> "$d/render.log" 2>&1 &
+done
 python3 "$DIR/office.py" ada || exit 0    # tidak ada pekerjaan -> selesai
 # Pakai rumah & lingkungan login yang sama seperti saat pemilik Hermes login ke terminal
 HOME=$(getent passwd "$(id -un)" | cut -d: -f6); export HOME; cd "$HOME"

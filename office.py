@@ -194,8 +194,12 @@ def cmd_lapor(a):
     if not isi:
         isi = sys.stdin.read() if not sys.stdin.isatty() else ""
     name = f"{datetime.now(WIB).strftime('%Y%m%d-%H%M%S')}-{slug(a.judul)}"
-    write_md(DATA / "reports" / f"{name}.md", {
-        "title": a.judul, "divisi": a.divisi, "status": a.status, "dibuat": now(), "dari": "Miky"}, isi or "(tanpa isi)")
+    meta = {"title": a.judul, "divisi": a.divisi, "status": a.status, "dibuat": now(), "dari": "Miky"}
+    if a.folder:
+        meta["folder"] = a.folder
+    if a.jenis:
+        meta["jenis"] = a.jenis
+    write_md(DATA / "reports" / f"{name}.md", meta, isi or "(tanpa isi)")
     log(f"Mengirim laporan: {a.judul}", "laporan")
     print(f"Laporan tersimpan: {name}")
 
@@ -240,6 +244,14 @@ def cmd_tim_divisi2(a):
     print("Divisi 2 sekarang: " + ", ".join(t["name"] for t in DIVISI2))
 
 
+def cmd_tugas_baru(a):
+    name = f"{datetime.now(WIB).strftime('%Y%m%d-%H%M%S')}-{slug(a.judul)}"
+    write_md(DATA / "inbox" / f"{name}.md", {"title": a.judul, "divisi": a.divisi, "prioritas": a.prioritas,
+             "dibuat": now(), "dari": "ORION"}, a.isi or "(tanpa detail)")
+    log(f"Membuat tugas: {a.judul}", "tugas")
+    print(name)
+
+
 def cmd_tim(a):
     try:
         team = json.loads((DATA / "team.json").read_text(encoding="utf-8"))
@@ -277,6 +289,8 @@ def main():
     r.add_argument("--status", default="info", choices=["info", "berhasil", "gagal", "butuh-owner"])
     r.add_argument("--isi", default="")
     r.add_argument("--file")
+    r.add_argument("--folder", default="")
+    r.add_argument("--jenis", default="")
     r.set_defaults(f=cmd_lapor)
     st = sp.add_parser("status")
     g = st.add_mutually_exclusive_group(required=True)
@@ -287,6 +301,9 @@ def main():
     st.add_argument("--catatan", default="")
     st.set_defaults(f=cmd_status)
     sp.add_parser("tim").set_defaults(f=cmd_tim)
+    tb = sp.add_parser("tugas-baru"); tb.add_argument("--judul", required=True); tb.add_argument("--isi", default="")
+    tb.add_argument("--divisi", default="0", choices=["0", "1", "2", "3", "4"]); tb.add_argument("--prioritas", default="normal", choices=["rendah", "normal", "tinggi"])
+    tb.set_defaults(f=cmd_tugas_baru)
     sp.add_parser("tim-divisi2").set_defaults(f=cmd_tim_divisi2)
     sp.add_parser("siaga-kalau-lupa").set_defaults(f=cmd_siaga_kalau_lupa)
     bf = sp.add_parser("briefing"); bf.add_argument("teks", nargs="+"); bf.set_defaults(f=cmd_briefing)
