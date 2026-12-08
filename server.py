@@ -244,6 +244,43 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_file(self, f: Path):
+        size = f.stat().st_size
+        ctype = {".mp4": "video/mp4", ".srt": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+                 ".mp3": "audio/mpeg", ".png": "image/png", ".jpg": "image/jpeg"}.get(f.suffix.lower(), "application/octet-stream")
+        start, end = 0, size - 1
+        rng = self.headers.get("Range", "")
+        m = re.match(r"bytes=(\d*)-(\d*)", rng)
+        if m and size:
+            if m.group(1):
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else size - 1
+            elif m.group(2):
+                start = max(0, size - int(m.group(2)))
+            end = min(end, size - 1)
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if "unduh" in self.path:
+            self.send_header("Content-Disposition", f'attachment; filename="{f.parent.name}-{f.name}"')
+        self.end_headers()
+        with f.open("rb") as fh:
+            fh.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = fh.read(min(1024 * 1024, left))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+                left -= len(chunk)
+
     def authed(self):
         if not PASSWORD:
             return True
@@ -286,6 +323,11 @@ class Handler(BaseHTTPRequestHandler):
                 "activity": load_activity(),
                 "team": load_team(),
             })
+        if path.startswith("/media/"):
+            f = (DATA / path.lstrip("/")).resolve()
+            if not str(f).startswith(str((DATA / "media").resolve()) + "/") or not f.is_file():
+                return self.send(404, {"error": "file tidak ditemukan"})
+            return self.send_file(f)
         if path == "/download/shortcut":
             host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "office.petrusmulyono.tech"
             proto = self.headers.get("X-Forwarded-Proto") or ("https" if "petrusmulyono" in host else "http")

@@ -49,3 +49,15 @@ Saat mengerjakan tugas Divisi 2, ubah status agen yang sesuai supaya Owner melih
 - ORION: edit video panjang (potong bagian diam, transkrip, subtitle)
 - IRIS: thumbnail, branding, dan pemeriksaan kualitas
 - RENO: judul, deskripsi, tag, jadwal, dan unggah ke YouTube/Facebook/Instagram
+
+## Tugas edit video (ORION)
+
+Kalau Owner memberi tugas edit video berisi link Google Drive atau path file:
+1. Jalankan ORION di latar belakang (prosesnya bisa lama, jangan ditunggu):
+   `nohup /opt/orion-venv/bin/python /opt/petra-office-v2/orion.py "LINK_ATAU_PATH" --judul "JUDUL" > /tmp/orion.log 2>&1 &`
+   Tambahkan `--transkrip` kalau Owner minta subtitle atau transkrip.
+2. Balas Owner: "ORION mulai mengedit, hasilnya akan muncul di Laporan bisnis."
+3. Tandai tugas selesai dengan catatan "ORION sedang memproses".
+ORION sendiri yang mengirim laporan dan mengubah statusnya ketika selesai atau gagal.
+Kalau Owner minta memotong kalimat yang diulang, baca transkrip.txt di folder hasil, usulkan daftar
+bagian yang dibuang (menit:detik), dan tunggu persetujuan Owner sebelum memotong dengan ffmpeg.

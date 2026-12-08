@@ -563,12 +563,14 @@ function taskCard(t,done){
     ${!done?`<div style="margin-top:6px"><button class="x" data-cancel="${esc(t.id)}">Batalkan</button></div>`:""}</div>`;
 }
 function actHTML(list){ return list.length? list.map(a=>`<div class="act"><span class="w">${esc(a.who)}</span><span>${esc(a.text)}</span><span class="tm">${esc(when(a.at))}</span></div>`).join("") : `<div class="empty">Belum ada aktivitas</div>`; }
+function linkify(t){ return esc(t).replace(/(\/media\/[\w\-\/\.]+)/g,(m)=>`<a href="${m}" target="_blank" rel="noopener">${m.split("/").pop()}</a> · <a href="${m}?unduh=1">unduh</a>`); }
+function videoOf(r){ const m=(r.body||"").match(/\/media\/[\w\-\/\.]+\/hasil\.mp4/); return m?`<video controls preload="metadata" src="${m[0]}" style="width:100%;max-height:340px;border-radius:10px;margin-top:8px;background:#000"></video>`:""; }
 function reportCard(r){
   const long=(r.body||"").length>280, rv=needsReview(r);
   const cls=r.status==="berhasil"?"ok":rv?"amb":r.status==="gagal"?"red":"";
   return `<div class="card"><div class="h"><div><b>${esc(r.title)}</b><div class="d">${esc(divName(r.divisi))} · ${esc(when(r.dibuat||r.mtime))}${r.ditinjau?" · sudah ditinjau":""}</div></div>
     ${r.status?`<span class="tag ${cls}">${esc(rv?"perlu ditinjau":r.status)}</span>`:""}</div>
-    ${long?`<div class="body">${esc(r.body.slice(0,280))}…</div><details><summary>Baca lengkap</summary><div class="body">${esc(r.body)}</div></details>`:`<div class="body">${esc(r.body)}</div>`}
+    ${long?`<div class="body">${linkify(r.body.slice(0,280))}…</div><details><summary>Baca lengkap</summary><div class="body">${linkify(r.body)}</div></details>`:`<div class="body">${linkify(r.body)}</div>`}${videoOf(r)}
     ${rv?`<div style="margin-top:8px"><button class="btn sm" data-ack="${esc(r.id)}">Tandai sudah ditinjau</button></div>`:""}</div>`;
 }
 function renderWorkers(){
