@@ -5,10 +5,12 @@ DIR=/opt/petra-office-v2
 exec 9>"/tmp/miky-cek-$(id -u).lock"
 flock -n 9 || exit 0                      # Miky masih bekerja dari putaran sebelumnya
 python3 "$DIR/office.py" ada || exit 0    # tidak ada pekerjaan -> selesai
+# Pakai rumah & lingkungan login yang sama seperti saat pemilik Hermes login ke terminal
+HOME=$(getent passwd "$(id -un)" | cut -d: -f6); export HOME; cd "$HOME"
 HERMES=$(cat "$DIR/.hermes-path" 2>/dev/null)
-[ -x "$HERMES" ] || HERMES=$(command -v hermes || ls "$HOME/.local/bin/hermes" /usr/local/bin/hermes 2>/dev/null | head -1)
+[ -x "$HERMES" ] || HERMES=$(bash -lc 'command -v hermes' 2>/dev/null)
 [ -x "$HERMES" ] || { echo "$(date '+%F %T') hermes tidak ditemukan"; exit 1; }
 echo "$(date '+%F %T') ada pekerjaan, membangunkan Miky"
-cd "$HOME"
-timeout 20m "$HERMES" -z "Kamu Miky, Direktur Operasional Petra AI. Baca file $DIR/MIKY.md lalu jalankan rutinitas kantor di dalamnya sekarang juga, sampai semua chat Owner terbalas dan tugas yang bisa dikerjakan selesai. Gunakan alat python3 $DIR/office.py sesuai panduan."
+PROMPT="Kamu Miky, Direktur Operasional Petra AI. Baca file $DIR/MIKY.md lalu jalankan rutinitas kantor di dalamnya sekarang juga, sampai semua chat Owner terbalas dan tugas yang bisa dikerjakan selesai. Gunakan alat python3 $DIR/office.py sesuai panduan."
+timeout 20m bash -lc '"$0" -z "$1"' "$HERMES" "$PROMPT"
 echo "$(date '+%F %T') selesai (kode $?)"
