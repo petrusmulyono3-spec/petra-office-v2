@@ -217,6 +217,13 @@ def cmd_status(a):
     print("Status diperbarui.")
 
 
+def cmd_siaga_kalau_lupa(a):
+    st = load_status()
+    if (st.get("miky", {}).get("state") or "").lower() == "bekerja":
+        st["miky"] = {"state": "siaga", "note": "Menunggu tugas dari Owner", "updated_at": now()}
+        save_status(st)
+
+
 def cmd_tim(a):
     try:
         team = json.loads((DATA / "team.json").read_text(encoding="utf-8"))
@@ -264,6 +271,7 @@ def main():
     st.add_argument("--catatan", default="")
     st.set_defaults(f=cmd_status)
     sp.add_parser("tim").set_defaults(f=cmd_tim)
+    sp.add_parser("siaga-kalau-lupa").set_defaults(f=cmd_siaga_kalau_lupa)
     bf = sp.add_parser("briefing"); bf.add_argument("teks", nargs="+"); bf.set_defaults(f=cmd_briefing)
     a = ap.parse_args()
     a.f(a)

@@ -170,6 +170,17 @@ def append_chat(sender: str, text: str, via: str = "ketik"):
     return msg
 
 
+def set_miky(state, note):
+    try:
+        st = load_status()
+        st["miky"] = {"state": state, "note": note, "updated_at": datetime.now(WIB).isoformat(timespec="seconds")}
+        tmp = DATA / "status.tmp"
+        tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(DATA / "status.json")
+    except Exception:
+        pass
+
+
 def load_status():
     try:
         return json.loads((DATA / "status.json").read_text(encoding="utf-8"))
@@ -315,6 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                 "dibuat": now.isoformat(timespec="seconds"), "dari": "Owner",
             }, detail or "(tanpa detail)")
             log_activity("Owner", f"Memberi tugas: {title}", "tugas")
+            set_miky("bekerja", f"Menerima tugas baru: {title[:60]}")
             return self.send(201, {"ok": True, "id": name})
         m = re.fullmatch(r"/api/reports/([\w\-]+)/ack", path)
         if m:
@@ -339,6 +351,7 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 return self.send(400, {"error": "Pesan kosong"})
             log_activity("Owner", "Mengirim pesan ke Miky" + (" (suara)" if via == "suara" else ""), "chat")
+            set_miky("bekerja", "Membaca pesan dari Owner")
             return self.send(201, append_chat("Owner", text, via))
         m = re.fullmatch(r"/api/tasks/([\w\-]+)/cancel", path)
         if m:

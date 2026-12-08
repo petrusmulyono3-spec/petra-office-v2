@@ -394,7 +394,7 @@ th{color:var(--mute);font-weight:600;font-size:12.5px}
     <div class="sec">Status tim <span id="wkCount"></span></div>
     <div class="workers" id="workers" style="max-height:48%;overflow:auto"></div>
     <div class="sec" style="border-top:1px solid var(--line)">Chat dengan Miky</div>
-    <div class="vbar"><button class="vbtn" id="voiceBtn" type="button">🔊 Suara Miky</button><button class="vbtn" id="convoBtn" type="button">🗣 Mode ngobrol</button></div>
+    <div class="vbar"><button class="vbtn" id="voiceBtn" type="button">🔊 Suara Miky</button><button class="vbtn" id="convoBtn" type="button">🗣 Mode ngobrol</button><select class="vbtn" id="voiceSel" title="Pilih suara Miky" style="max-width:150px"></select></div>
     <div class="chat" id="chat"></div>
     <div class="wait" id="wait" style="padding-left:14px"><i></i><span>Miky sedang membaca pesanmu… (dicek tiap menit)</span></div>
   </aside>
@@ -591,7 +591,11 @@ function renderChat(){
   // bacakan balasan Miky yang baru
   const newOnes=c.filter(m=>m.from!=="Owner"&&m.id&&!spoken.has(m.id));
   newOnes.forEach(m=>spoken.add(m.id)); saveSpoken();
-  if(!firstSpeak&&voiceOn) newOnes.forEach(m=>{ try{speak(m.text)}catch(e){} });
+  if(!firstSpeak&&voiceOn&&newOnes.length&&document.visibilityState==="visible"){
+    const last=newOnes[newOnes.length-1]; let done="";
+    try{ done=localStorage.getItem("petraSpokenLast")||""; }catch(e){}
+    if(done!==last.id){ try{localStorage.setItem("petraSpokenLast",last.id)}catch(e){} try{speak(last.text)}catch(e){} }
+  }
   firstSpeak=false;
   updateWait();
 }
@@ -599,16 +603,24 @@ function renderChat(){
 let voiceOn=true, convo=false, firstSpeak=true, spoken=new Set(), speakQ=0;
 try{ voiceOn=localStorage.getItem("petraVoice")!=="0"; spoken=new Set(JSON.parse(localStorage.getItem("petraSpoken")||"[]")); }catch(e){}
 function saveSpoken(){ try{localStorage.setItem("petraSpoken",JSON.stringify([...spoken].slice(-300)))}catch(e){} }
-function pickVoice(){ const vs=speechSynthesis.getVoices(); return vs.find(v=>/^id/i.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>/^id/i.test(v.lang))||null; }
+let VOICES=[];
+function loadVoices(){ try{ VOICES=speechSynthesis.getVoices()||[]; }catch(e){ VOICES=[]; }
+  const sel=$("#voiceSel"); if(!sel) return; const ids=VOICES.filter(v=>/^id/i.test(v.lang)); const list=ids.length?ids:VOICES;
+  let saved=""; try{saved=localStorage.getItem("petraVoiceName")||""}catch(e){}
+  sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}">${esc(v.name.replace(/Microsoft |Google /,"").slice(0,26))}</option>`).join("")||'<option value="">Suara bawaan</option>';
+  if(saved&&list.some(v=>v.name===saved)) sel.value=saved; }
+function pickVoice(){ if(!VOICES.length) loadVoices(); let name=""; try{name=localStorage.getItem("petraVoiceName")||""}catch(e){}
+  return VOICES.find(v=>v.name===name)||VOICES.find(v=>/^id/i.test(v.lang)&&/google/i.test(v.name))||VOICES.find(v=>/^id/i.test(v.lang))||null; }
 function speak(text,force){
   if(!("speechSynthesis" in window)){ if(force) toast("Browser ini belum bisa membacakan suara. Pakai Chrome."); return; }
   if(!voiceOn&&!force) return;
+  try{ if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); speakQ=0; } }catch(e){}
   const u=new SpeechSynthesisUtterance(String(text).replace(/[*_#`>]/g,"")); u.lang="id-ID"; const v=pickVoice(); if(v) u.voice=v; u.rate=1.02;
   speakQ++; document.body.classList.add("speaking");
   u.onend=u.onerror=()=>{ speakQ=Math.max(0,speakQ-1); if(!speakQ){ document.body.classList.remove("speaking"); if(convo&&!listening) setTimeout(()=>{ if(convo&&!listening&&!speechSynthesis.speaking) $("#micBtn").click(); },400); } };
   try{ speechSynthesis.speak(u); }catch(e){ speakQ=Math.max(0,speakQ-1); document.body.classList.remove("speaking"); }
 }
-if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged=loadVoices; setTimeout(loadVoices,300); }
 function updateWait(){ const c=(S&&S.chat)||[]; const waiting=c.length&&c[c.length-1].from==="Owner"; $("#wait").classList.toggle("show",!!waiting); }
 function paintVoice(){ $("#voiceBtn").classList.toggle("on",voiceOn); $("#voiceBtn").textContent=voiceOn?"🔊 Suara Miky: aktif":"🔇 Suara Miky: mati";
   $("#convoBtn").classList.toggle("on",convo); $("#convoBtn").textContent=convo?"🗣 Mode ngobrol: aktif":"🗣 Mode ngobrol"; }
@@ -677,6 +689,7 @@ $("#talkBtn").onclick=()=>$("#micBtn").click();
 $("#voiceBtn").onclick=()=>{ voiceOn=!voiceOn; try{localStorage.setItem("petraVoice",voiceOn?"1":"0")}catch(e){} if(!voiceOn) speechSynthesis.cancel(); else speak("Suara Miky aktif.",true); paintVoice(); };
 $("#convoBtn").onclick=()=>{ convo=!convo; if(convo){ voiceOn=true; paintVoice(); speak("Mode ngobrol aktif. Silakan bicara.",true); toast("Mode ngobrol: bicara, Miky menjawab dengan suara, lalu mikrofon menyala lagi"); } else { paintVoice(); if(listening) rec.stop(); } };
 paintVoice();
+$("#voiceSel").onchange=e=>{ try{localStorage.setItem("petraVoiceName",e.target.value)}catch(_){} speak("Halo, ini suara Miky.",true); };
 setInterval(()=>{ if(convo&&S&&(S.chat||[]).length&&S.chat[S.chat.length-1].from==="Owner") load(); },3000);
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null,listening=false,base="";

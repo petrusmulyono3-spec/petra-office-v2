@@ -12,5 +12,8 @@ HERMES=$(cat "$DIR/.hermes-path" 2>/dev/null)
 [ -x "$HERMES" ] || { echo "$(date '+%F %T') hermes tidak ditemukan"; exit 1; }
 echo "$(date '+%F %T') ada pekerjaan, membangunkan Miky"
 PROMPT="Kamu Miky, Direktur Operasional Petra AI. Baca file $DIR/MIKY.md lalu jalankan rutinitas kantor di dalamnya sekarang juga, sampai semua chat Owner terbalas dan tugas yang bisa dikerjakan selesai. Gunakan alat python3 $DIR/office.py sesuai panduan."
+python3 "$DIR/office.py" status --miky --state bekerja --catatan "Sedang membaca dan membalas pesan Owner" >/dev/null 2>&1
 timeout 20m bash -lc '"$0" -z "$1"' "$HERMES" "$PROMPT"
-echo "$(date '+%F %T') selesai (kode $?)"
+RC=$?
+python3 "$DIR/office.py" siaga-kalau-lupa >/dev/null 2>&1
+echo "$(date '+%F %T') selesai (kode $RC)"
