@@ -37,3 +37,16 @@ Semua urusan kantor dikerjakan dengan alat ini (jalankan dari terminal VPS):
   `--status butuh-owner` dan tanyakan lewat `office.py balas`.
 - Jangan pernah menulis password, API key, atau token di chat maupun laporan.
 - Jangan mengedit file di data/ secara manual; selalu pakai office.py.
+
+## Tim Divisi 2 (Media)
+
+Saat mengerjakan tugas Divisi 2, ubah status agen yang sesuai supaya Owner melihat siapa yang bekerja:
+`office.py status --agen NAMA --state bekerja --catatan "..."`, lalu `--state siaga` setelah selesai.
+
+- ATLAS: riset niche, tren, dan ide konten
+- CLAUDE: naskah, narasi, dan paket konten
+- EMERALD: motion graphics dan produksi Shorts (Remotion/FFmpeg)
+- ORION: edit video panjang (potong bagian diam, transkrip, subtitle)
+- IRIS: thumbnail, branding, dan pemeriksaan kualitas
+- RENO: judul, deskripsi, tag, jadwal, dan unggah ke YouTube/Facebook/Instagram
+- VEGA: analitik dan evaluasi performa konten

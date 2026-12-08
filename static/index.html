@@ -694,16 +694,23 @@ setInterval(()=>{ if(convo&&S&&(S.chat||[]).length&&S.chat[S.chat.length-1].from
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null,listening=false,base="";
 const HINT=$("#hint").textContent;
+const UA=navigator.userAgent; const BROWSER=/OPR\//.test(UA)?"Opera":/Firefox\//.test(UA)?"Firefox":(navigator.brave?"Brave":/Edg\//.test(UA)?"Edge":/Chrome\//.test(UA)?"Chrome":"lain");
+const MIC_OK=!!SR&&["Chrome","Edge"].includes(BROWSER);
+function micInfo(msg){ $("#hint").textContent=msg; toast(msg); }
+const ERR={"not-allowed":"Akses mikrofon ditolak. Klik ikon gembok di samping alamat, izinkan Mikrofon, lalu muat ulang halaman.","service-not-allowed":"Browser ini tidak menyediakan layanan pengenal suara. Buka kantor di Google Chrome atau Microsoft Edge.","network":"Pengenal suara butuh koneksi ke Google. Buka kantor di Google Chrome atau Microsoft Edge.","no-speech":"Tidak terdengar suara. Tekan mikrofon lalu langsung bicara.","audio-capture":"Mikrofon tidak terdeteksi. Cek mikrofon atau headset di komputer."};
 $("#micBtn").onclick=()=>{
-  if(!SR){toast("Browser ini belum mendukung input suara. Pakai Google Chrome atau Edge.");return}
-  if(listening){rec.stop();return}
+  if(!SR||!MIC_OK){ micInfo(`Bicara langsung belum bisa di ${BROWSER}. Buka kantor di Google Chrome atau Microsoft Edge supaya mikrofon berfungsi.`); return; }
+  if(listening){ try{rec.stop()}catch(e){} return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
   rec=new SR(); rec.lang="id-ID"; rec.interimResults=true; rec.continuous=false; base=input.value?input.value.trim()+" ":"";
+  $("#hint").textContent="Menyalakan mikrofon…";
   rec.onstart=()=>{listening=true;$("#micBtn").classList.add("rec");$("#hint").textContent="🎤 Mendengarkan… bicara sekarang (tekan lagi untuk berhenti)"};
   rec.onresult=e=>{let f="",t="";for(const r of e.results)(r.isFinal?(f+=r[0].transcript):(t+=r[0].transcript));input.value=base+f+t;autosize();if(f)byVoice=true};
-  rec.onerror=e=>toast(e.error==="not-allowed"?"Izinkan akses mikrofon di browser dulu":"Mikrofon: "+e.error);
-  rec.onend=()=>{listening=false;$("#micBtn").classList.remove("rec");$("#hint").textContent=HINT;if(byVoice&&input.value.trim())sendChat()};
-  rec.start();
+  rec.onerror=e=>{ micInfo(ERR[e.error]||("Mikrofon bermasalah: "+e.error)); if(e.error!=="no-speech") { convo=false; paintVoice(); } };
+  rec.onend=()=>{listening=false;$("#micBtn").classList.remove("rec");if(!/Mikrofon|mikrofon|Bicara|suara|Akses/.test($("#hint").textContent))$("#hint").textContent=HINT;if(byVoice&&input.value.trim())sendChat()};
+  try{ rec.start(); }catch(e){ micInfo("Mikrofon tidak bisa dinyalakan: "+e.message); }
 };
+if(!MIC_OK){ $("#hint").textContent=`🎤 Bicara langsung hanya berfungsi di Google Chrome atau Microsoft Edge (sekarang: ${BROWSER}). Mengetik tetap bisa.`; }
 
 const mq=matchMedia("(max-width:1180px)"); const rb=()=>$("#rightBtn").style.display=mq.matches?"inline-block":"none"; mq.addEventListener("change",rb); rb();
 function tick(){$("#clock").textContent=new Date().toLocaleString("id-ID",{weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}

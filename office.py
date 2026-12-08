@@ -224,6 +224,22 @@ def cmd_siaga_kalau_lupa(a):
         save_status(st)
 
 
+DIVISI2 = [{'name': 'ATLAS', 'role': 'Riset Niche & Tren', 'divisi': '2'}, {'name': 'CLAUDE', 'role': 'Naskah, Narasi & Paket Konten', 'divisi': '2'}, {'name': 'EMERALD', 'role': 'Motion Graphics & Produksi Shorts', 'divisi': '2'}, {'name': 'ORION', 'role': 'Editor Video Panjang (potong diam, transkrip, subtitle)', 'divisi': '2'}, {'name': 'IRIS', 'role': 'Thumbnail, Branding & Quality Control', 'divisi': '2'}, {'name': 'RENO', 'role': 'SEO, Penjadwalan & Publikasi', 'divisi': '2'}, {'name': 'VEGA', 'role': 'Analitik & Evaluasi Performa', 'divisi': '2'}]
+
+
+def cmd_tim_divisi2(a):
+    """Mengganti agen Divisi 2 dengan tim kreator standar; agen divisi lain tidak diubah."""
+    p = DATA / "team.json"
+    try:
+        team = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        team = []
+    team = [t for t in team if str(t.get("divisi")) != "2"] + DIVISI2
+    p.write_text(json.dumps(team, ensure_ascii=False, indent=2), encoding="utf-8")
+    log("Tim Divisi 2 diperbarui menjadi 7 agen", "status")
+    print("Divisi 2 sekarang: " + ", ".join(t["name"] for t in DIVISI2))
+
+
 def cmd_tim(a):
     try:
         team = json.loads((DATA / "team.json").read_text(encoding="utf-8"))
@@ -271,6 +287,7 @@ def main():
     st.add_argument("--catatan", default="")
     st.set_defaults(f=cmd_status)
     sp.add_parser("tim").set_defaults(f=cmd_tim)
+    sp.add_parser("tim-divisi2").set_defaults(f=cmd_tim_divisi2)
     sp.add_parser("siaga-kalau-lupa").set_defaults(f=cmd_siaga_kalau_lupa)
     bf = sp.add_parser("briefing"); bf.add_argument("teks", nargs="+"); bf.set_defaults(f=cmd_briefing)
     a = ap.parse_args()
