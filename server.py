@@ -196,7 +196,7 @@ def valid_token(tok: str) -> bool:
 
 
 LOGIN_HTML = """<!doctype html><html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Masuk · Kantor Petra AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Masuk · Kantor Petra AI</title><link rel="icon" href="/favicon.ico">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1420;color:#e8ecf4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 form{background:#171e2e;border:1px solid #2a3348;padding:32px;border-radius:16px;width:min(340px,90vw)}
 h1{font-size:20px;margin:0 0 4px}p{color:#8b95ab;margin:0 0 20px;font-size:14px}
@@ -244,6 +244,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/health":
             return self.send(200, {"ok": True})
+        if path in ("/favicon.ico", "/icon-256.png"):
+            f = STATIC / path.lstrip("/")
+            ctype = "image/x-icon" if path.endswith(".ico") else "image/png"
+            return self.send(200, f.read_bytes(), ctype, {"Cache-Control": "public, max-age=86400"})
         if path == "/login":
             return self.send(200, LOGIN_HTML.replace("{err}", ""), "text/html; charset=utf-8")
         if path == "/logout":
@@ -270,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/download/shortcut":
             host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "office.petrusmulyono.tech"
             proto = self.headers.get("X-Forwarded-Proto") or ("https" if "petrusmulyono" in host else "http")
-            body = f"[InternetShortcut]\r\nURL={proto}://{host}/\r\nIconIndex=0\r\n"
+            body = f"[InternetShortcut]\r\nURL={proto}://{host}/\r\nIconFile={proto}://{host}/favicon.ico\r\nIconIndex=0\r\n"
             return self.send(200, body, "application/octet-stream", {
                 "Content-Disposition": 'attachment; filename="Kantor Petra AI.url"'})
         return self.send(404, {"error": "tidak ditemukan"})
